@@ -2,7 +2,25 @@ export const SUPPORTED_LANGUAGES = ["en", "am", "om", "ti"] as const;
 
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 
-export type TopicId = "boundaries" | "relationships" | "bystander" | "digital";
+export type TopicId =
+  | "understand-gbv"
+  | "healthy-relationships"
+  | "challenge-norms"
+  | "support-someone"
+  | "respect-school-work-online";
+
+export type StatId = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H";
+
+export interface StatisticItem {
+  id: StatId;
+  figure: string;
+  year: string;
+  group: string;
+  statement: string;
+  source: string;
+  confirmed: boolean;
+  note?: string;
+}
 
 export interface LessonOption {
   id: string;
@@ -13,13 +31,14 @@ export interface LessonOption {
 
 export interface LessonQuestion {
   prompt: string;
-  options: LessonQuestionOption[];
+  options: LessonOption[];
 }
 
 export type LessonQuestionOption = LessonOption;
 
 export interface Lesson {
   id: string;
+  code: string;
   slug: string;
   pathId: string;
   topic: TopicId;
@@ -27,20 +46,29 @@ export interface Lesson {
   title: string;
   summary: string;
   durationMinutes: number;
+  contentWarning?: string;
+  expertReviewNote?: string;
+  comingSoon?: boolean;
+  comingSoonNote?: string;
   concept: string;
   example: string;
   question: LessonQuestion;
+  takeaway: string;
   nextLessonSlug?: string;
 }
 
 export interface LessonSummary {
   id: string;
+  code: string;
   slug: string;
   topic: TopicId;
   topicLabel: string;
   title: string;
   summary: string;
   durationMinutes: number;
+  contentWarning?: string;
+  comingSoon?: boolean;
+  comingSoonNote?: string;
 }
 
 export interface LearningPath {
@@ -70,6 +98,7 @@ export interface ScenarioChoice {
 
 export interface Scenario {
   id: string;
+  code: string;
   title: string;
   summary: string;
   setting: string;
@@ -77,11 +106,15 @@ export interface Scenario {
   contentWarning?: string;
   context: string;
   prompt: string;
+  takeaway: string;
+  relatedLessonCode?: string;
+  relatedLessonSlug?: string;
   choices: ScenarioChoice[];
 }
 
 export interface ScenarioSummary {
   id: string;
+  code: string;
   title: string;
   summary: string;
   setting: string;
@@ -95,6 +128,20 @@ export interface ScenarioAnswerResult {
   isSafeChoice: boolean;
   feedback: string;
   preventionTip: string;
+}
+
+export interface MythOrFactItem {
+  id: string;
+  statement: string;
+  answer: "MYTH" | "FACT";
+  explanation: string;
+}
+
+export interface NormsPulseItem {
+  id: string;
+  statement: string;
+  isTrue: false;
+  explanation: string;
 }
 
 export interface Challenge {
@@ -202,4 +249,101 @@ export interface LocalLearningProgress {
   lastLessonSlug: string | null;
   completedLessonIds: string[];
   completedChallengeIds: string[];
+}
+
+export type StaffRole =
+  | "ADMIN"
+  | "MODERATOR"
+  | "PARTNERSHIP_MANAGER"
+  | "CONTENT_EDITOR";
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: StaffRole;
+  roleLabel: string;
+}
+
+export interface AdminSession {
+  token: string;
+  user: AdminUser;
+  signedInAt: string;
+  mode: "live" | "simulated";
+}
+
+export type SupportServiceCategory =
+  | "legal"
+  | "health"
+  | "psychosocial"
+  | "shelter"
+  | "youth";
+
+export interface SupportServiceEntry {
+  id: string;
+  name: string;
+  category: SupportServiceCategory;
+  region: string;
+  city: string;
+  description: string;
+  accessNote: string;
+  source: string;
+  lastVerifiedAt: string;
+  verificationStatus: "VERIFIED_TEMPLATE" | "VERIFIED";
+  isDemoData: boolean;
+}
+
+export interface CommunityEvent {
+  id: string;
+  title: string;
+  organiser: string;
+  region: string;
+  dateLabel: string;
+  format: "in_person" | "online" | "hybrid";
+  summary: string;
+  isDemoData: boolean;
+}
+
+export type PartnerInquiryStatus = "NEW" | "CONTACTED" | "ACTIVE_PARTNER";
+
+export interface PartnerInquiryRecord {
+  id: string;
+  organisationName: string;
+  organisationType: "university" | "ngo" | "school" | "employer" | "other";
+  contactEmail: string;
+  message: string;
+  status: PartnerInquiryStatus;
+  createdAt: string;
+}
+
+export interface ApiTelemetryEntry {
+  id: string;
+  method: string;
+  endpoint: string;
+  status: number;
+  mode: "live" | "simulated";
+  timestamp: string;
+  summary: string;
+}
+
+export interface InsightsSnapshot {
+  isDemoData: boolean;
+  statistics: StatisticItem[];
+  platformTotals: {
+    lessonsCompleted: number;
+    scenariosCompleted: number;
+    challengesCompleted: number;
+    approvedReflections: number;
+    normsPulseResponses: number;
+    anonymousLearnersCount: number;
+  };
+  normsThresholdHidden: boolean;
+}
+
+export interface AnonymousLearnerSession {
+  anonymousId: string;
+  alias: string;
+  recoveryCode: string;
+  token: string;
+  createdAt: string;
 }

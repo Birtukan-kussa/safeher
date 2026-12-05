@@ -41,7 +41,45 @@ export const partnerInquirySchema = z.object({
     .max(1000),
 });
 
+export const adminLoginSchema = z.object({
+  email: z.string().trim().email("Please enter a valid staff email address."),
+  password: z
+    .string()
+    .min(6, "Password must be at least 6 characters.")
+    .max(128),
+});
+
+export const anonymousRegisterSchema = z.object({
+  alias: z
+    .string()
+    .trim()
+    .min(2, "Choose a short nickname or generate a random alias.")
+    .max(32, "Nickname must be 32 characters or fewer.")
+    .refine(
+      (val) => !val.includes("@"),
+      "Do not enter an email address — use a neutral nickname."
+    ),
+  pin: z
+    .string()
+    .min(4, "Passcode must be at least 4 characters.")
+    .max(32, "Passcode must be 32 characters or fewer."),
+});
+
+export const anonymousRestoreSchema = z.object({
+  identifier: z
+    .string()
+    .trim()
+    .min(2, "Enter your anonymous alias or recovery code."),
+  pin: z
+    .string()
+    .min(4, "Passcode must be at least 4 characters.")
+    .max(32),
+});
+
 export type AssistantMessageInput = z.infer<typeof assistantMessageSchema>;
 export type ScenarioAnswerInput = z.infer<typeof scenarioAnswerSchema>;
 export type CommunityPostInput = z.infer<typeof communityPostSchema>;
 export type PartnerInquiryInput = z.infer<typeof partnerInquirySchema>;
+export type AdminLoginInput = z.infer<typeof adminLoginSchema>;
+export type AnonymousRegisterInput = z.infer<typeof anonymousRegisterSchema>;
+export type AnonymousRestoreInput = z.infer<typeof anonymousRestoreSchema>;

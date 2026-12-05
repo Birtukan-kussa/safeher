@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   completeChallenge,
   fetchHomeData,
@@ -10,7 +10,35 @@ import {
 } from "@/lib/api-client";
 import { useLanguage } from "@/lib/i18n";
 import { getMockHomeData } from "@/lib/mock-data";
+import { useSafety } from "@/lib/safety/SafetyContext";
 import type { HomeData } from "@/lib/types";
+
+const STAT_INDEX_STORAGE_KEY = "safeher.stat_idx";
+let pageLoadStatIndex: number | null = null;
+
+function subscribeNoop(): () => void {
+  return () => {};
+}
+
+function getNextReloadStatIndex(total: number): number {
+  if (typeof window === "undefined" || total <= 0) {
+    return 0;
+  }
+  if (pageLoadStatIndex !== null) {
+    return pageLoadStatIndex % total;
+  }
+  let next = 0;
+  try {
+    const raw = window.localStorage.getItem(STAT_INDEX_STORAGE_KEY);
+    const parsed = raw !== null ? Number.parseInt(raw, 10) : -1;
+    next = Number.isFinite(parsed) && parsed >= 0 ? (parsed + 1) % total : 0;
+    window.localStorage.setItem(STAT_INDEX_STORAGE_KEY, String(next));
+  } catch {
+    next = 0;
+  }
+  pageLoadStatIndex = next;
+  return next;
+}
 
 function QuickNavIcon({
   kind,
@@ -48,6 +76,7 @@ function QuickNavIcon({
 
 export default function HomePage() {
   const { language, t } = useLanguage();
+  const { camouflage } = useSafety();
   const [homeData, setHomeData] = useState<HomeData>(() =>
     getMockHomeData("en")
   );
@@ -56,6 +85,12 @@ export default function HomePage() {
   const [videoNotesOpen, setVideoNotesOpen] = useState(false);
   const [completingChallenge, setCompletingChallenge] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const statIndex = useSyncExternalStore(
+    subscribeNoop,
+    () => getNextReloadStatIndex(t.ethiopiaStats.length),
+    () => 0
+  );
+  const activeStat = t.ethiopiaStats[statIndex] ?? t.ethiopiaStats[0];
 
   useEffect(() => {
     let cancelled = false;
@@ -144,8 +179,8 @@ export default function HomePage() {
 
   return (
     <div className="space-y-14 sm:space-y-16">
-      {/* 1. Warm, Human Hero */}
-      <section className="relative pt-2 sm:pt-6">
+      {/* 1. Opening Real Ethiopian Statistic + Warm Hero */}
+      <section className="relative space-y-8 pt-2 sm:pt-4">
         <div
           aria-hidden="true"
           className="animate-pulse-halo pointer-events-none absolute -left-16 -top-8 h-72 w-72 rounded-full bg-[var(--sh-lavender-bg)] opacity-75 blur-3xl"
@@ -155,10 +190,46 @@ export default function HomePage() {
           className="animate-pulse-halo pointer-events-none absolute right-0 top-6 h-72 w-72 rounded-full bg-[var(--sh-blush-bg)] opacity-65 blur-3xl"
         />
 
+        {/* Real Ethiopian statistic opening (rotates on each reload) */}
+        {!camouflage && activeStat ? (
+          <div
+            key={statIndex}
+            className="animate-fade-up relative flex flex-col gap-3 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)]/90 px-5 py-4 shadow-xs sm:flex-row sm:items-center sm:gap-5"
+          >
+            <span className="shrink-0 text-3xl font-extrabold tracking-tight text-[var(--sh-primary)] sm:text-4xl">
+              {activeStat.figure}
+            </span>
+            <div className="space-y-1">
+              <p className="text-sm font-medium leading-relaxed text-[var(--sh-heading)]">
+                {activeStat.statement}
+              </p>
+              <p className="text-xs text-[var(--sh-body)]">
+                <span className="font-semibold">{t.statLabels.year}:</span>{" "}
+                {activeStat.year} ·{" "}
+                <span className="font-semibold">{t.statLabels.group}:</span>{" "}
+                {activeStat.group} ·{" "}
+                <span className="font-semibold">{t.statLabels.source}:</span>{" "}
+                {activeStat.source}
+              </p>
+              {activeStat.note ? (
+                <p className="text-xs text-[var(--sh-body)]">
+                  {activeStat.note}
+                </p>
+              ) : null}
+              <Link
+                href="/insights"
+                className="inline-block pt-1 text-xs font-semibold text-[var(--sh-primary)] hover:underline"
+              >
+                {t.nav.insights} →
+              </Link>
+            </div>
+          </div>
+        ) : null}
+
         <div className="relative grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="space-y-5 lg:col-span-6">
             <h1 className="animate-fade-up text-4xl font-extrabold leading-[1.1] tracking-tight text-[var(--sh-heading)] sm:text-5xl lg:text-[3.4rem]">
-              {t.home.heroTitle}
+              {camouflage ? t.safety.camouflageBrand : t.home.heroTitle}
             </h1>
 
             <p className="animate-fade-up-delay-1 max-w-xl text-base leading-relaxed text-[var(--sh-body)] sm:text-lg">
@@ -181,7 +252,39 @@ export default function HomePage() {
               </Link>
             </div>
 
-            <p className="text-sm text-[var(--sh-body)]">{t.home.noSignupNote}</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--sh-body)]">
+              <span>{t.home.noSignupNote}</span>
+              <Link
+                href="/myth-or-fact"
+                className="font-semibold text-[var(--sh-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
+              >
+                {t.nav.mythOrFact} →
+              </Link>
+              <Link
+                href="/norms-pulse"
+                className="font-semibold text-[var(--sh-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
+              >
+                {t.nav.normsPulse} →
+              </Link>
+              <Link
+                href="/insights"
+                className="font-semibold text-[var(--sh-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
+              >
+                {t.nav.insights} →
+              </Link>
+              <Link
+                href="/pass"
+                className="font-semibold text-[var(--sh-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
+              >
+                {t.nav.anonymousPass} →
+              </Link>
+              <Link
+                href="/ussd"
+                className="font-semibold text-[var(--sh-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
+              >
+                {t.nav.ussd} →
+              </Link>
+            </div>
           </div>
 
           <div className="relative lg:col-span-6">
@@ -425,9 +528,17 @@ export default function HomePage() {
           >
             {t.home.impactTitle}
           </h2>
-          <span className="text-xs font-medium text-[var(--sh-body)]">
-            ({t.home.sampleDataLabel})
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs font-medium text-[var(--sh-body)]">
+              ({t.home.sampleDataLabel})
+            </span>
+            <Link
+              href="/insights"
+              className="text-xs font-semibold text-[var(--sh-primary)] hover:underline"
+            >
+              {t.nav.insights} →
+            </Link>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

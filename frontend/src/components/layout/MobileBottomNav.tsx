@@ -2,8 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { CamouflageToggle } from "@/components/safety/CamouflageToggle";
 import { useLanguage } from "@/lib/i18n";
+import {
+  getStoredAdminSession,
+  getStoredAnonymousSession,
+  subscribeAdminSession,
+  subscribeAnonymousSession,
+} from "@/lib/simulated-backend";
 
 function isActivePath(pathname: string, href: string): boolean {
   if (href === "/") {
@@ -61,6 +68,16 @@ export function MobileBottomNav() {
   const pathname = usePathname();
   const { t } = useLanguage();
   const [moreOpen, setMoreOpen] = useState(false);
+  const adminSession = useSyncExternalStore(
+    subscribeAdminSession,
+    getStoredAdminSession,
+    () => null
+  );
+  const anonSession = useSyncExternalStore(
+    subscribeAnonymousSession,
+    getStoredAnonymousSession,
+    () => null
+  );
 
   useEffect(() => {
     if (!moreOpen) {
@@ -83,10 +100,18 @@ export function MobileBottomNav() {
   ];
 
   const moreItems = [
+    { href: "/insights", label: t.nav.insights },
     { href: "/challenges", label: t.nav.challenges },
+    { href: "/myth-or-fact", label: t.nav.mythOrFact },
+    { href: "/norms-pulse", label: t.nav.normsPulse },
     { href: "/community", label: t.nav.community },
     { href: "/directory", label: t.nav.directory },
     { href: "/partners", label: t.nav.partners },
+    { href: "/ussd", label: t.nav.ussd },
+    {
+      href: "/pass",
+      label: anonSession ? `${t.nav.anonymousPass} (${anonSession.alias})` : t.nav.anonymousPass,
+    },
   ];
 
   const isMoreRouteActive =
@@ -97,7 +122,7 @@ export function MobileBottomNav() {
     <>
       {moreOpen ? (
         <div
-          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[1px] md:hidden"
+          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[1px] lg:hidden"
           onClick={() => setMoreOpen(false)}
           aria-hidden="true"
         />
@@ -109,7 +134,7 @@ export function MobileBottomNav() {
           role="dialog"
           aria-modal="true"
           aria-label={t.nav.more}
-          className="fixed inset-x-0 bottom-20 z-50 mx-4 rounded-3xl border border-[var(--sh-border)] bg-[var(--sh-card)] p-3 shadow-xl md:hidden"
+          className="fixed inset-x-0 bottom-20 z-50 mx-4 rounded-3xl border border-[var(--sh-border)] bg-[var(--sh-card)] p-3 shadow-xl lg:hidden"
         >
           <div className="mb-2 flex items-center justify-between px-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-[var(--sh-body)]">
@@ -143,6 +168,9 @@ export function MobileBottomNav() {
                 </li>
               );
             })}
+            <li className="border-t border-[var(--sh-border)] px-2 py-2">
+              <CamouflageToggle />
+            </li>
             <li className="border-t border-[var(--sh-border)] pt-1">
               <Link
                 href="/admin"
@@ -154,14 +182,16 @@ export function MobileBottomNav() {
                     : "font-medium text-[var(--sh-body)] hover:bg-[var(--sh-secondary-bg)]"
                 }`}
               >
-                {t.nav.admin}
+                {adminSession
+                  ? `${t.nav.admin} (${adminSession.user.role})`
+                  : t.adminAuth.portalBadge}
               </Link>
             </li>
           </ul>
         </div>
       ) : null}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] md:hidden">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] lg:hidden">
         <nav
           aria-label="Mobile navigation"
           className="pointer-events-auto mx-auto max-w-md rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)]/95 px-1.5 py-1.5 shadow-lg backdrop-blur-md"

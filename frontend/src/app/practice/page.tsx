@@ -10,7 +10,7 @@ import type { Scenario } from "@/lib/types";
 export default function PracticePage() {
   const { language, t } = useLanguage();
   const [scenarios, setScenarios] = useState<Scenario[]>(() =>
-    getMockScenarios("en")
+    getMockScenarios()
   );
 
   useEffect(() => {
@@ -36,6 +36,23 @@ export default function PracticePage() {
         </p>
       </header>
 
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href="/myth-or-fact"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sh-border)] bg-[var(--sh-lavender-bg)] px-4 py-2 text-xs font-semibold text-[var(--sh-lavender-text)] transition-colors hover:bg-[var(--sh-secondary-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
+        >
+          <span>{t.nav.mythOrFact}</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+        <Link
+          href="/norms-pulse"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sh-border)] bg-[var(--sh-blue-bg)] px-4 py-2 text-xs font-semibold text-[var(--sh-blue-text)] transition-colors hover:bg-[var(--sh-secondary-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
+        >
+          <span>{t.nav.normsPulse}</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {scenarios.map((scenario) => (
           <article
@@ -44,9 +61,16 @@ export default function PracticePage() {
           >
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="rounded-full bg-[var(--sh-blue-bg)] px-2.5 py-0.5 font-medium text-[var(--sh-blue-text)]">
-                  {scenario.setting}
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {scenario.code ? (
+                    <span className="rounded-full border border-[var(--sh-border)] bg-[var(--sh-secondary-bg)] px-2.5 py-0.5 font-bold text-[var(--sh-heading)]">
+                      {scenario.code}
+                    </span>
+                  ) : null}
+                  <span className="rounded-full bg-[var(--sh-blue-bg)] px-2.5 py-0.5 font-medium text-[var(--sh-blue-text)]">
+                    {scenario.setting}
+                  </span>
+                </div>
                 <span className="font-medium text-[var(--sh-body)]">
                   {scenario.durationMinutes} {t.minutesUnit}
                 </span>

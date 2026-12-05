@@ -26,6 +26,9 @@ export default function LessonDetailPage({
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
   const [completing, setCompleting] = useState(false);
+  const [warningChoices, setWarningChoices] = useState<
+    Record<string, "continue" | "skip">
+  >({});
 
   useEffect(() => {
     rememberLastLesson(slug);
@@ -63,6 +66,39 @@ export default function LessonDetailPage({
   const selectedOption =
     lesson.question.options.find((opt) => opt.id === selectedOptionId) ?? null;
 
+  const warningChoice = warningChoices[lesson.id];
+  const needsWarningGate =
+    Boolean(lesson.contentWarning) && warningChoice !== "continue";
+
+  if (lesson.comingSoon) {
+    return (
+      <article className="mx-auto max-w-3xl space-y-5 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)] p-6 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {lesson.code ? (
+            <span className="rounded-full border border-[var(--sh-border)] bg-[var(--sh-secondary-bg)] px-2.5 py-0.5 font-bold text-[var(--sh-heading)]">
+              {lesson.code}
+            </span>
+          ) : null}
+          <span className="rounded-full bg-[var(--sh-blue-bg)] px-2.5 py-0.5 font-semibold text-[var(--sh-blue-text)]">
+            {t.learn.comingSoonLabel}
+          </span>
+        </div>
+        <h1 className="text-2xl font-bold text-[var(--sh-heading)]">
+          {lesson.title}
+        </h1>
+        <p className="text-sm leading-relaxed text-[var(--sh-body)]">
+          {lesson.comingSoonNote || lesson.summary}
+        </p>
+        <Link
+          href="/learn"
+          className="inline-flex items-center rounded-full bg-[var(--sh-primary)] px-4 py-2 text-sm font-medium text-[var(--sh-button-text)] hover:bg-[var(--sh-primary-hover)]"
+        >
+          ← {t.learn.backToLearn}
+        </Link>
+      </article>
+    );
+  }
+
   const handleComplete = async () => {
     setCompleting(true);
     try {
@@ -84,6 +120,11 @@ export default function LessonDetailPage({
         </Link>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
+          {lesson.code ? (
+            <span className="rounded-full border border-[var(--sh-border)] bg-[var(--sh-secondary-bg)] px-2.5 py-0.5 font-bold text-[var(--sh-heading)]">
+              {lesson.code}
+            </span>
+          ) : null}
           <span className="rounded-full bg-[var(--sh-lavender-bg)] px-2.5 py-0.5 font-medium text-[var(--sh-lavender-text)]">
             {lesson.topicLabel}
           </span>
@@ -100,7 +141,79 @@ export default function LessonDetailPage({
         <h1 className="text-2xl font-bold text-[var(--sh-heading)] sm:text-3xl">
           {lesson.title}
         </h1>
+
+        {lesson.expertReviewNote ? (
+          <p className="rounded-xl border border-[var(--sh-border)] bg-[var(--sh-blue-bg)] px-4 py-2.5 text-xs leading-relaxed text-[var(--sh-blue-text)]">
+            <span className="font-semibold">{t.learn.expertReviewLabel}: </span>
+            {lesson.expertReviewNote}
+          </p>
+        ) : null}
       </div>
+
+      {warningChoice === "skip" ? (
+        <section className="space-y-4 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)] p-6 shadow-xs">
+          <h2 className="text-lg font-semibold text-[var(--sh-heading)]">
+            {t.learn.skippedTitle}
+          </h2>
+          <p className="text-sm leading-relaxed text-[var(--sh-body)]">
+            {t.learn.skippedBody}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/learn"
+              className="rounded-full border border-[var(--sh-border)] bg-[var(--sh-secondary-bg)] px-4 py-2 text-sm font-medium text-[var(--sh-heading)] hover:bg-[var(--sh-lavender-bg)]"
+            >
+              {t.learn.backToLearn}
+            </Link>
+            {lesson.nextLessonSlug ? (
+              <Link
+                href={`/learn/${encodeURIComponent(lesson.nextLessonSlug)}`}
+                className="rounded-full bg-[var(--sh-primary)] px-4 py-2 text-sm font-medium text-[var(--sh-button-text)] hover:bg-[var(--sh-primary-hover)]"
+              >
+                {t.learn.nextLessonButton} →
+              </Link>
+            ) : null}
+          </div>
+        </section>
+      ) : needsWarningGate && lesson.contentWarning ? (
+        <section className="space-y-4 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-blush-bg)] p-6">
+          <div className="space-y-1.5">
+            <h2 className="text-sm font-semibold text-[var(--sh-blush-text)]">
+              {t.learn.warningTitle}
+            </h2>
+            <p className="text-sm leading-relaxed text-[var(--sh-blush-text)]">
+              {lesson.contentWarning}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={() =>
+                setWarningChoices((prev) => ({
+                  ...prev,
+                  [lesson.id]: "continue",
+                }))
+              }
+              className="rounded-full bg-[var(--sh-primary)] px-4 py-2 text-sm font-medium text-[var(--sh-button-text)] transition-colors hover:bg-[var(--sh-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
+            >
+              {t.learn.continueButton}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setWarningChoices((prev) => ({
+                  ...prev,
+                  [lesson.id]: "skip",
+                }))
+              }
+              className="rounded-full border border-[var(--sh-border)] bg-[var(--sh-card)] px-4 py-2 text-sm font-medium text-[var(--sh-heading)] transition-colors hover:bg-[var(--sh-secondary-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
+            >
+              {t.learn.skipButton}
+            </button>
+          </div>
+        </section>
+      ) : (
+        <>
 
       <section className="space-y-2 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--sh-primary)]">
@@ -201,6 +314,19 @@ export default function LessonDetailPage({
           </p>
         ) : null}
       </section>
+
+      {lesson.takeaway ? (
+        <section className="space-y-1.5 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-sage-bg)] p-5 sm:p-6">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--sh-sage-text)]">
+            {t.learn.takeawayHeading}
+          </h2>
+          <p className="text-sm font-semibold leading-relaxed text-[var(--sh-sage-text)] sm:text-base">
+            {lesson.takeaway}
+          </p>
+        </section>
+      ) : null}
+        </>
+      )}
     </article>
   );
 }

@@ -16,7 +16,7 @@ export default function ScenarioDetailPage({
   const { id } = use(params);
   const { language, t } = useLanguage();
   const [scenario, setScenario] = useState<Scenario | null>(() =>
-    getMockScenarioById(id, "en")
+    getMockScenarioById(id)
   );
 
   useEffect(() => {

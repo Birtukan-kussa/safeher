@@ -62,9 +62,16 @@ export function ScenarioCard({ scenario }: ScenarioCardProps) {
     <section className="space-y-5 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="rounded-full bg-[var(--sh-blue-bg)] px-2.5 py-0.5 font-medium text-[var(--sh-blue-text)]">
-            {scenario.setting}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {scenario.code ? (
+              <span className="rounded-full border border-[var(--sh-border)] bg-[var(--sh-secondary-bg)] px-2.5 py-0.5 font-bold text-[var(--sh-heading)]">
+                {scenario.code}
+              </span>
+            ) : null}
+            <span className="rounded-full bg-[var(--sh-blue-bg)] px-2.5 py-0.5 font-medium text-[var(--sh-blue-text)]">
+              {scenario.setting}
+            </span>
+          </div>
           <span className="font-medium text-[var(--sh-body)]">
             {scenario.durationMinutes} {t.minutesUnit}
           </span>
@@ -159,6 +166,28 @@ export function ScenarioCard({ scenario }: ScenarioCardProps) {
                   <span className="font-normal">{result.preventionTip}</span>
                 </p>
               </div>
+            </div>
+          ) : null}
+
+          {scenario.takeaway || scenario.relatedLessonSlug ? (
+            <div className="space-y-2 rounded-xl border border-[var(--sh-border)] bg-[var(--sh-lavender-bg)] p-4">
+              {scenario.takeaway ? (
+                <p className="text-xs font-semibold text-[var(--sh-lavender-text)]">
+                  {t.practice.takeawayHeading}:{" "}
+                  <span className="font-normal">{scenario.takeaway}</span>
+                </p>
+              ) : null}
+              {scenario.relatedLessonSlug ? (
+                <div>
+                  <Link
+                    href={`/learn/${encodeURIComponent(scenario.relatedLessonSlug)}`}
+                    className="inline-flex items-center text-xs font-semibold text-[var(--sh-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
+                  >
+                    {t.practice.relatedLessonLabel}:{" "}
+                    {scenario.relatedLessonCode ?? scenario.relatedLessonSlug} →
+                  </Link>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
