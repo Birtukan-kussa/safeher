@@ -57,7 +57,7 @@ export function AnonymousPassCard() {
       if (err instanceof ApiClientError) {
         setError(err.message);
       } else {
-        setError("Unable to create anonymous pass right now.");
+        setError("Unable to complete signup right now.");
       }
     } finally {
       setBusy(false);
@@ -86,7 +86,7 @@ export function AnonymousPassCard() {
       if (err instanceof ApiClientError) {
         setError(err.message);
       } else {
-        setError("Unable to restore anonymous pass.");
+        setError("Unable to restore your signup.");
       }
     } finally {
       setBusy(false);
