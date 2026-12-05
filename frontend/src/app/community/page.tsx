@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CommunityPromptCard } from "@/components/community/CommunityPromptCard";
+import { TopicCard } from "@/components/community/TopicCard";
 import {
   fetchApprovedCommunityPosts,
   fetchCommunityPrompts,
   submitCommunityPost,
 } from "@/lib/api-client";
+import { COMMUNITY_TOPICS } from "@/lib/community-topics";
 import { useLanguage } from "@/lib/i18n";
 import { getMockCommunityPrompts } from "@/lib/mock-data";
 import type { CommunityPost, CommunityPrompt } from "@/lib/types";
@@ -85,7 +87,7 @@ export default function CommunityPage() {
     prompts.find((p) => p.id === selectedPromptId) ?? prompts[0];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-8">
       <header className="space-y-1.5">
         <h1 className="text-2xl font-bold text-[var(--sh-heading)] sm:text-3xl">
           {t.pages.communityTitle}
@@ -94,6 +96,24 @@ export default function CommunityPage() {
           {t.pages.communitySubtitle}
         </p>
       </header>
+
+      <section aria-labelledby="prompts-heading" className="space-y-4">
+        <h2
+          id="prompts-heading"
+          className="text-xl font-semibold text-[var(--sh-heading)]"
+        >
+          Discussion prompts
+        </h2>
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {COMMUNITY_TOPICS.map((topic) => (
+            <li key={topic.id} className="flex">
+              <div className="flex w-full flex-col">
+                <TopicCard topic={topic} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <div className="space-y-4">
         {prompts.map((prompt) => (
