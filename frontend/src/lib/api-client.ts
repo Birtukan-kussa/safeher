@@ -6,6 +6,7 @@ import {
   getMockScenarioById,
   getMockScenarios,
 } from "@/lib/mock-data";
+import { getOfflineLessonBySlug } from "@/lib/offline-lessons";
 import {
   getStoredAdminSession,
   getStoredAnonymousSession,
@@ -1048,7 +1049,7 @@ export async function fetchLessonBySlug(
       );
       return res.data;
     },
-    () => getMockLessonBySlug(slug, lang)
+    () => getOfflineLessonBySlug(slug) ?? getMockLessonBySlug(slug, lang)
   );
 }
 

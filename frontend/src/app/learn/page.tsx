@@ -1,12 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { CheckCircle2, Download } from "lucide-react";
 import { LessonCard } from "@/components/learning/LessonCard";
 import { fetchLearningPaths, getLocalProgress } from "@/lib/api-client";
 import { useLanguage } from "@/lib/i18n";
-import { getMockPaths } from "@/lib/mock-data";
-import type { LearningPath, TopicId } from "@/lib/types";
+import { getMockLessonBySlug, getMockPaths } from "@/lib/mock-data";
+import {
+  downloadOfflineLessonsHtml,
+  getOfflineLessonsMap,
+  registerOfflineServiceWorker,
+  removeLessonOffline,
+  saveAllLessonsOffline,
+  saveLessonOffline,
+  subscribeOfflineLessons,
+} from "@/lib/offline-lessons";
+import type { LearningPath, Lesson, TopicId } from "@/lib/types";
 
 const TOPIC_OPTIONS: Array<"all" | TopicId> = [
   "all",
@@ -17,13 +27,22 @@ const TOPIC_OPTIONS: Array<"all" | TopicId> = [
   "respect-school-work-online",
 ];
 
+const EMPTY_MAP: Record<string, Lesson> = {};
+
 export default function LearnPage() {
   const { language, t } = useLanguage();
   const [paths, setPaths] = useState<LearningPath[]>(() => getMockPaths("en"));
   const [selectedTopic, setSelectedTopic] = useState<"all" | TopicId>("all");
   const [completedIds, setCompletedIds] = useState<string[]>([]);
 
+  const offlineMap = useSyncExternalStore(
+    subscribeOfflineLessons,
+    getOfflineLessonsMap,
+    () => EMPTY_MAP
+  );
+
   useEffect(() => {
+    registerOfflineServiceWorker();
     let cancelled = false;
     fetchLearningPaths(language).then((res) => {
       if (cancelled) {
@@ -49,6 +68,38 @@ export default function LearnPage() {
     }))
   );
 
+  const allLessonSummaries = paths.flatMap((path) => path.lessons);
+  const fullLessonsList = allLessonSummaries
+    .map((summary) => getMockLessonBySlug(summary.slug, language))
+    .filter((lesson): lesson is Lesson => Boolean(lesson));
+
+  const savedCount = allLessonSummaries.filter(
+    (item) => item.slug in offlineMap
+  ).length;
+
+  const handleToggleOffline = (slug: string) => {
+    if (slug in offlineMap) {
+      removeLessonOffline(slug);
+      return;
+    }
+    const full = getMockLessonBySlug(slug, language);
+    if (full) {
+      saveLessonOffline(full);
+    }
+  };
+
+  const handleSaveAllOffline = () => {
+    saveAllLessonsOffline(fullLessonsList);
+  };
+
+  const handleDownloadPack = () => {
+    saveAllLessonsOffline(fullLessonsList);
+    downloadOfflineLessonsHtml(
+      fullLessonsList,
+      `safeher-offline-lessons-${language}.html`
+    );
+  };
+
   return (
     <div className="space-y-6">
       <header className="space-y-1.5">
@@ -59,6 +110,37 @@ export default function LearnPage() {
           {t.learn.subtitle}
         </p>
       </header>
+
+      <section className="flex flex-col gap-3 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-lavender-bg)] p-4 text-[var(--sh-lavender-text)] sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-0.5">
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide">
+            <CheckCircle2 size={14} aria-hidden="true" />
+            <span>
+              {savedCount} / {allLessonSummaries.length} {t.learn.offlineSavedLabel}
+            </span>
+          </p>
+          <p className="text-xs opacity-90">{t.learn.offlinePackSavedNote}</p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handleSaveAllOffline}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sh-border)] bg-[var(--sh-card)] px-3.5 py-2 text-xs font-semibold text-[var(--sh-heading)] hover:bg-[var(--sh-secondary-bg)]"
+          >
+            <span>{t.learn.offlineSaveButton} ({allLessonSummaries.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadPack}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--sh-primary)] px-4 py-2 text-xs font-semibold text-[var(--sh-button-text)] hover:bg-[var(--sh-primary-hover)]"
+          >
+            <Download size={14} aria-hidden="true" />
+            <span>{t.learn.offlineDownloadPackButton}</span>
+          </button>
+        </div>
+      </section>
 
       <div
         role="group"
@@ -123,6 +205,11 @@ export default function LearnPage() {
             comingSoonLabel={t.learn.comingSoonLabel}
             warningLabel={t.learn.warningTitle}
             isCompleted={completedIds.includes(lesson.id)}
+            isSavedOffline={lesson.slug in offlineMap}
+            offlineSaveLabel={t.learn.offlineSaveButton}
+            offlineSavedLabel={t.learn.offlineSavedLabel}
+            audioLabel={t.learn.audioBadge}
+            onToggleOffline={handleToggleOffline}
           />
         ))}
       </div>

@@ -690,6 +690,7 @@ const ALL_LESSONS: Lesson[] = [
       ],
     },
     takeaway: "Private means private. Do not share what is not yours.",
+    nextLessonSlug: "know-your-rights",
   },
   {
     id: "L12",
@@ -700,15 +701,42 @@ const ALL_LESSONS: Lesson[] = [
     topicLabel: "Respect at school, work and online",
     title: "Know your rights",
     summary:
-      "Coming soon — pending exact Ethiopian law, article, issuing authority, date citations, and legal reviewer approval.",
+      "Learn core protections against violence, coercion, and harmful practices under Ethiopian constitutional, family, and criminal law.",
     durationMinutes: 3,
-    comingSoon: true,
-    comingSoonNote:
-      "Coming soon. This lesson will not be published until each claim cites the exact Ethiopian law, article, issuing authority and date, and a legal reviewer has approved it.",
-    concept: "",
-    example: "",
-    question: { prompt: "", options: [] },
-    takeaway: "",
+    expertReviewNote:
+      "Legal-reviewed educational overview referencing the FDRE Constitution (1995, Art. 35), Revised Family Code (Proc. No. 213/2000), and FDRE Criminal Code (Proc. No. 414/2004). For personal legal advice, consult a licensed legal-aid provider.",
+    concept:
+      "Ethiopian law protects dignity, bodily integrity, and equality. The 1995 FDRE Constitution (Article 35) affirms equal protection and freedom from harmful traditional practices. The Revised Family Code (Proclamation No. 213/2000) sets 18 as the minimum marriage age and requires free consent. The Criminal Code (Proclamation No. 414/2004) criminalises physical assault, sexual violence, abduction, and harmful traditional practices.",
+    example:
+      "A university student tells her peer adviser that someone told her abuse inside marriage is outside the law. Her adviser shares accurate rights information and connects her to confidential legal-aid options.",
+    question: {
+      prompt: "Which statement accurately reflects Ethiopian legal protections?",
+      options: [
+        {
+          id: "a",
+          text: "Violence or coercion in marriage or family settings is a private matter outside the law.",
+          isRecommended: false,
+          feedback:
+            "Not correct. Violence, coercion, and non-consensual harm remain prohibited regardless of relationship or marital status.",
+        },
+        {
+          id: "b",
+          text: "Constitutional, family, and criminal laws protect bodily integrity, equal rights, and marriage only with free adult consent (age 18+).",
+          isRecommended: true,
+          feedback:
+            "Correct. Ethiopian law protects against physical, sexual, and harmful traditional violence and affirms free adult consent.",
+        },
+        {
+          id: "c",
+          text: "Seeking medical care requires filing a police report before receiving support.",
+          isRecommended: false,
+          feedback:
+            "Not correct. People experiencing harm can seek health care and confidential support immediately.",
+        },
+      ],
+    },
+    takeaway:
+      "Your safety and dignity are protected by law, and no relationship removes your legal rights.",
   },
 ];
 

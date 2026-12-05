@@ -173,7 +173,11 @@ export function SafetyProvider({ children }: { children: ReactNode }) {
       window.localStorage.removeItem("safeher.admin.session.v1");
       window.localStorage.removeItem("safeher.anon.session.v1");
       window.localStorage.removeItem("safeher.sim.backend.v1");
+      window.localStorage.removeItem("safeher.offline.lessons.v1");
       window.localStorage.removeItem(CAMOUFLAGE_KEY);
+      if ("caches" in window) {
+        void window.caches.delete("safeher-offline-v1");
+      }
     } catch {
       // Ignore storage errors.
     }
@@ -181,6 +185,7 @@ export function SafetyProvider({ children }: { children: ReactNode }) {
     window.dispatchEvent(new Event("safeher-theme-change"));
     window.dispatchEvent(new Event("safeher-admin-auth-change"));
     window.dispatchEvent(new Event("safeher-anon-auth-change"));
+    window.dispatchEvent(new Event("safeher-offline-change"));
     window.dispatchEvent(new Event("safeher-sim-backend-change"));
     window.dispatchEvent(new Event(SAFETY_CHANGE_EVENT));
   }, []);

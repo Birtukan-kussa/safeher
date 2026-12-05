@@ -297,6 +297,19 @@ export function AnonymousPassCard() {
                 ? t.anonymousAuth.creatingButton
                 : t.anonymousAuth.createButton}
             </button>
+
+            <p className="text-center text-xs text-[var(--sh-body)]">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("restore");
+                  setError(null);
+                }}
+                className="font-semibold text-[var(--sh-primary)] hover:underline"
+              >
+                {t.anonymousAuth.restoreTab} →
+              </button>
+            </p>
           </form>
         ) : (
           <form onSubmit={handleRestore} className="space-y-4">
@@ -353,6 +366,19 @@ export function AnonymousPassCard() {
                 ? t.anonymousAuth.restoringButton
                 : t.anonymousAuth.restoreButton}
             </button>
+
+            <p className="text-center text-xs text-[var(--sh-body)]">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("create");
+                  setError(null);
+                }}
+                className="font-semibold text-[var(--sh-primary)] hover:underline"
+              >
+                {t.anonymousAuth.createTab} →
+              </button>
+            </p>
           </form>
         )}
       </section>

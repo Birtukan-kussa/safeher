@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useState, useSyncExternalStore } from "react";
+import { Check, Download } from "lucide-react";
+import { LessonAudioPlayer } from "@/components/learning/LessonAudioPlayer";
 import {
   completeLesson,
   fetchLessonBySlug,
@@ -10,7 +12,17 @@ import {
 } from "@/lib/api-client";
 import { useLanguage } from "@/lib/i18n";
 import { getMockLessonBySlug } from "@/lib/mock-data";
+import {
+  downloadOfflineLessonsHtml,
+  getOfflineLessonsMap,
+  registerOfflineServiceWorker,
+  removeLessonOffline,
+  saveLessonOffline,
+  subscribeOfflineLessons,
+} from "@/lib/offline-lessons";
 import type { Lesson } from "@/lib/types";
+
+const EMPTY_OFFLINE_MAP: Record<string, Lesson> = {};
 
 export default function LessonDetailPage({
   params,
@@ -30,7 +42,14 @@ export default function LessonDetailPage({
     Record<string, "continue" | "skip">
   >({});
 
+  const offlineMap = useSyncExternalStore(
+    subscribeOfflineLessons,
+    getOfflineLessonsMap,
+    () => EMPTY_OFFLINE_MAP
+  );
+
   useEffect(() => {
+    registerOfflineServiceWorker();
     rememberLastLesson(slug);
     let cancelled = false;
     fetchLessonBySlug(slug, language).then((res) => {
@@ -214,6 +233,49 @@ export default function LessonDetailPage({
         </section>
       ) : (
         <>
+      <LessonAudioPlayer lesson={lesson} />
+
+      <div className="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            if (lesson.slug in offlineMap) {
+              removeLessonOffline(lesson.slug);
+            } else {
+              saveLessonOffline(lesson);
+            }
+          }}
+          aria-pressed={lesson.slug in offlineMap}
+          className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+            lesson.slug in offlineMap
+              ? "bg-[var(--sh-sage-bg)] text-[var(--sh-sage-text)]"
+              : "border border-[var(--sh-border)] bg-[var(--sh-card)] text-[var(--sh-heading)] hover:bg-[var(--sh-secondary-bg)]"
+          }`}
+        >
+          {lesson.slug in offlineMap ? (
+            <>
+              <Check size={14} aria-hidden="true" />
+              <span>{t.learn.offlineSavedLabel}</span>
+            </>
+          ) : (
+            <>
+              <Download size={14} aria-hidden="true" />
+              <span>{t.learn.offlineSaveButton}</span>
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            downloadOfflineLessonsHtml([lesson], `${lesson.slug}.html`)
+          }
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sh-border)] bg-[var(--sh-card)] px-4 py-2 text-xs font-semibold text-[var(--sh-heading)] hover:bg-[var(--sh-lavender-bg)]"
+        >
+          <Download size={14} aria-hidden="true" />
+          <span>{t.learn.offlineDownloadSingleButton}</span>
+        </button>
+      </div>
 
       <section className="space-y-2 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--sh-primary)]">

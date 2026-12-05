@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Check, Download, Volume2 } from "lucide-react";
 import type { LessonSummary } from "@/lib/types";
 
 interface LessonCardProps {
@@ -10,6 +11,11 @@ interface LessonCardProps {
   comingSoonLabel?: string;
   warningLabel?: string;
   isCompleted?: boolean;
+  isSavedOffline?: boolean;
+  offlineSaveLabel?: string;
+  offlineSavedLabel?: string;
+  audioLabel?: string;
+  onToggleOffline?: (slug: string) => void;
 }
 
 export function LessonCard({
@@ -21,6 +27,11 @@ export function LessonCard({
   comingSoonLabel = "Coming soon",
   warningLabel,
   isCompleted = false,
+  isSavedOffline = false,
+  offlineSaveLabel = "Save offline",
+  offlineSavedLabel = "Saved offline",
+  audioLabel = "Audio",
+  onToggleOffline,
 }: LessonCardProps) {
   return (
     <article className="flex h-full flex-col rounded-[24px] border border-[var(--sh-border)] bg-[var(--sh-card)] p-6 shadow-xs transition-transform duration-200 hover:-translate-y-0.5">
@@ -35,7 +46,13 @@ export function LessonCard({
             {lesson.topicLabel}
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {!lesson.comingSoon ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--sh-blue-bg)] px-2.5 py-0.5 font-semibold text-[var(--sh-blue-text)]">
+              <Volume2 size={12} aria-hidden="true" />
+              <span>{audioLabel}</span>
+            </span>
+          ) : null}
           {lesson.comingSoon ? (
             <span className="rounded-full bg-[var(--sh-blue-bg)] px-2.5 py-0.5 font-semibold text-[var(--sh-blue-text)]">
               {comingSoonLabel}
@@ -73,7 +90,7 @@ export function LessonCard({
         ) : null}
       </div>
 
-      <div className="mt-auto pt-5">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-5">
         {lesson.comingSoon ? (
           <span
             aria-disabled="true"
@@ -90,6 +107,31 @@ export function LessonCard({
             <span aria-hidden="true">→</span>
           </Link>
         )}
+
+        {!lesson.comingSoon && onToggleOffline ? (
+          <button
+            type="button"
+            onClick={() => onToggleOffline(lesson.slug)}
+            aria-pressed={isSavedOffline}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)] ${
+              isSavedOffline
+                ? "bg-[var(--sh-sage-bg)] text-[var(--sh-sage-text)]"
+                : "border border-[var(--sh-border)] bg-[var(--sh-secondary-bg)] text-[var(--sh-heading)] hover:bg-[var(--sh-lavender-bg)]"
+            }`}
+          >
+            {isSavedOffline ? (
+              <>
+                <Check size={13} aria-hidden="true" />
+                <span>{offlineSavedLabel}</span>
+              </>
+            ) : (
+              <>
+                <Download size={13} aria-hidden="true" />
+                <span>{offlineSaveLabel}</span>
+              </>
+            )}
+          </button>
+        ) : null}
       </div>
     </article>
   );

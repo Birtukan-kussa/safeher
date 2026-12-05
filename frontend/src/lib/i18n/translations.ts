@@ -277,6 +277,17 @@ export interface TranslationDictionary {
     completedMessage: string;
     nextLessonButton: string;
     lessonNotFound: string;
+    offlineSaveButton: string;
+    offlineSavedLabel: string;
+    offlineDownloadPackButton: string;
+    offlineDownloadSingleButton: string;
+    offlinePackSavedNote: string;
+    audioBadge: string;
+    audioHeading: string;
+    audioPlayButton: string;
+    audioPauseButton: string;
+    audioStopButton: string;
+    audioTranscriptToggle: string;
   };
   practice: {
     title: string;
@@ -402,7 +413,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       mythOrFact: "Myth or Fact",
       normsPulse: "Norms Pulse",
       insights: "Insights",
-      anonymousPass: "Sign up",
+      anonymousPass: "Sign up / Sign in",
       admin: "Admin Overview",
       closeMenu: "Close menu",
     },
@@ -430,21 +441,21 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
     anonymousAuth: {
       badge: "Optional · Zero Personal Info",
-      title: "Anonymous Sign up",
+      title: "Anonymous Sign up & Sign in",
       subtitle:
-        "Register without your name, email, or phone number to save completed lessons and challenges under a neutral nickname.",
+        "Sign up or sign in without your name, email, or phone number to save and restore completed lessons using a neutral nickname and passcode.",
       privacyWarning:
         "Important: Anonymous does not mean untraceable. Only register an alias if you want to carry progress across sessions, and clear device data anytime.",
-      createTab: "Sign up anonymously",
-      restoreTab: "Restore signup",
+      createTab: "Sign up",
+      restoreTab: "Sign in",
       aliasLabel: "Neutral nickname (no real names or email)",
       generateAliasButton: "Generate neutral nickname",
       pinLabel: "Passcode (PIN or word)",
       createButton: "Sign up anonymously",
       creatingButton: "Signing up...",
       identifierLabel: "Your nickname or recovery code",
-      restoreButton: "Restore my progress",
-      restoringButton: "Restoring...",
+      restoreButton: "Sign in",
+      restoringButton: "Signing in...",
       activeTitle: "Anonymous signup active",
       recoveryCodeLabel: "Save this recovery code (only shown to you)",
       recoveryHint:
@@ -653,6 +664,17 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
         "Lesson recorded for this browser session. Thank you for investing time in prevention.",
       nextLessonButton: "Continue to next lesson",
       lessonNotFound: "We could not find that micro-lesson.",
+      offlineSaveButton: "Save offline",
+      offlineSavedLabel: "Saved offline",
+      offlineDownloadPackButton: "Download offline lesson pack",
+      offlineDownloadSingleButton: "Download lesson file",
+      offlinePackSavedNote: "Saved on this device for low-data & offline reading.",
+      audioBadge: "Audio lesson",
+      audioHeading: "Listen to this 3-minute lesson",
+      audioPlayButton: "Listen",
+      audioPauseButton: "Pause",
+      audioStopButton: "Stop",
+      audioTranscriptToggle: "Audio script",
     },
     practice: {
       title: "Practice",
@@ -777,7 +799,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       mythOrFact: "አፈ ታሪክ ወይም እውነታ",
       normsPulse: "የአመለካከት ምልከታ (Norms Pulse)",
       insights: "ግንዛቤዎች (Insights)",
-      anonymousPass: "ተመዝገብ (Sign up)",
+      anonymousPass: "ተመዝገብ / ግባ",
       admin: "አስተዳዳሪ",
       closeMenu: "ዝርዝሩን ዝጋ",
     },
@@ -803,21 +825,21 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
     anonymousAuth: {
       badge: "አማራጭ · ያለ ግል መረጃ",
-      title: "ስም-አልባ ምዝገባ (Sign up)",
+      title: "ስም-አልባ ምዝገባ እና መግቢያ (Sign up / Sign in)",
       subtitle:
-        "ትምህርቶችዎን ለማስቀመጥ እውነተኛ ስም፣ ኢሜይል ወይም ስልክ ቁጥር ሳይሰጡ በገለልተኛ ቅጽል ስም ይመዝገቡ።",
+        "ትምህርቶችዎን ለማስቀመጥ እና ለመመለስ እውነተኛ ስም፣ ኢሜይል ወይም ስልክ ቁጥር ሳይሰጡ በቅጽል ስም ይመዝገቡ ወይም ይግቡ።",
       privacyWarning:
         "ማሳሰቢያ፡ ስም-አልባ መሆን ሙሉ በሙሉ የማይታይ ማለት አይደለም። ሂደትዎን ማስቀመጥ ሲፈልጉ ብቻ ይመዝገቡ፤ በፈለጉት ጊዜ መረጃውን ማጥፋት ይችላሉ።",
-      createTab: "በስም-አልባ ተመዝገብ",
-      restoreTab: "ምዝገባ መልስ",
+      createTab: "ተመዝገብ (Sign up)",
+      restoreTab: "ግባ (Sign in)",
       aliasLabel: "ገለልተኛ ቅጽል ስም (እውነተኛ ስም ወይም ኢሜይል አይጻፉ)",
       generateAliasButton: "ቅጽል ስም ፍጠር",
       pinLabel: "የይለፍ ኮድ (PIN)",
       createButton: "በስም-አልባ ተመዝገብ",
       creatingButton: "በመመዝገብ ላይ...",
       identifierLabel: "ቅጽል ስምዎ ወይም የመልሶ ማግኛ ኮድ",
-      restoreButton: "ሂደቴን መልስ",
-      restoringButton: "በመመለስ ላይ...",
+      restoreButton: "ግባ (Sign in)",
+      restoringButton: "በመግባት ላይ...",
       activeTitle: "ስም-አልባ ምዝገባ ንቁ ነው",
       recoveryCodeLabel: "ይህን የመልሶ ማግኛ ኮድ ያስቀምጡ",
       recoveryHint:
@@ -1021,6 +1043,17 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       completedMessage: "ትምህርቱ በዚህ ክፍለ-ጊዜ ተመዝግቧል። ለመከላከል ጊዜ ስለሰጡ እናመሰግናለን።",
       nextLessonButton: "ወደ ቀጣዩ ትምህርት ይቀጥሉ",
       lessonNotFound: "ይህ ትምህርት አልተገኘም።",
+      offlineSaveButton: "ከመስመር ውጭ አስቀምጥ",
+      offlineSavedLabel: "ከመስመር ውጭ ተቀምጧል",
+      offlineDownloadPackButton: "የሁሉም ትምህርቶች ፓክ አውርድ",
+      offlineDownloadSingleButton: "ትምህርቱን አውርድ",
+      offlinePackSavedNote: "ኢንተርኔት በሌለበት ለማንበብ በዚህ መሣሪያ ተቀምጧል።",
+      audioBadge: "የድምፅ ትምህርት",
+      audioHeading: "ይህን የ3 ደቂቃ ትምህርት ያዳምጡ",
+      audioPlayButton: "አዳምጥ",
+      audioPauseButton: "አቁም",
+      audioStopButton: "ጨርስ",
+      audioTranscriptToggle: "የድምፅ ጽሑፍ",
     },
     practice: {
       title: "ልምምድ",
@@ -1140,7 +1173,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       mythOrFact: "Sobaa moo Dhugaa",
       normsPulse: "Norms Pulse",
       insights: "Hubannoo (Insights)",
-      anonymousPass: "Galmaa'i (Sign up)",
+      anonymousPass: "Galmaa'i / Seeni",
       admin: "Bulchiinsa",
       closeMenu: "Baafata cufi",
     },
@@ -1168,21 +1201,21 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
     anonymousAuth: {
       badge: "Filannoo · Odeeffannoo Dhuunfaa Malee",
-      title: "Galmee Maqaa Malee (Sign up)",
+      title: "Galmee fi Seensa Maqaa Malee",
       subtitle:
-        "Maqaa dhugaa, imeelii ykn lakkoofsa bilbilaa malee maqaa fakkeessaa nagaa ta'een barnoota keessan kuufadhaa.",
+        "Maqaa dhugaa, imeelii ykn lakkoofsa bilbilaa malee maqaa fakkeessaafi koodiin galmaa'aa ykn seenaa.",
       privacyWarning:
         "Hubachiisa: Maqaa malee jechuun guutummaatti hin hordofamu jechuu miti. Adeemsa keessan kuufachuuf yoo barbaaddan qofa galmaa'aa; yeroo barbaaddan haquu dandeessu.",
-      createTab: "Maqaa malee galmaa'i",
-      restoreTab: "Galmee deebisi",
+      createTab: "Galmaa'i (Sign up)",
+      restoreTab: "Seeni (Sign in)",
       aliasLabel: "Maqaa fakkeessaa nagaa (maqaa dhugaa ykn imeelii hin galchinaa)",
       generateAliasButton: "Maqaa uumi",
       pinLabel: "Koodii icciitii (PIN)",
       createButton: "Maqaa malee galmaa'i",
       creatingButton: "Galmaa'aa jira...",
       identifierLabel: "Maqaa fakkeessaa ykn koodii deebisuu",
-      restoreButton: "Adeemsa koo deebisi",
-      restoringButton: "Deebi'aa jira...",
+      restoreButton: "Seeni (Sign in)",
+      restoringButton: "Seenaa jira...",
       activeTitle: "Galmeen maqaa malee hojiirra jira",
       recoveryCodeLabel: "Koodii deebisuu kana olkaa'i",
       recoveryHint:
@@ -1389,6 +1422,17 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
         "Barnootni kun tamsaasa kana keessatti galmaa'eera. Yeroo ittisaa kenniteef galatoomi.",
       nextLessonButton: "Gara barnoota itti aanutti darbi",
       lessonNotFound: "Barnootni kun hin argamne.",
+      offlineSaveButton: "Offline olkaa'i",
+      offlineSavedLabel: "Offline olkaa'ameera",
+      offlineDownloadPackButton: "Kuusaa barnootaa offline buusi",
+      offlineDownloadSingleButton: "Barnoota buusi",
+      offlinePackSavedNote: "Interneetii malee dubbisuuf meeshaa kanarratti olkaa'ameera.",
+      audioBadge: "Barnoota sagalee",
+      audioHeading: "Barnoota daqiiqaa 3 kana dhaggeeffadhu",
+      audioPlayButton: "Dhaggeeffadhu",
+      audioPauseButton: "Tursi",
+      audioStopButton: "Dhaabi",
+      audioTranscriptToggle: "Barreeffama sagalee",
     },
     practice: {
       title: "Shaakali",
@@ -1513,7 +1557,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       mythOrFact: "ጽውጽዋይ ወይ ሓቂ",
       normsPulse: "Norms Pulse",
       insights: "ርድኢታት (Insights)",
-      anonymousPass: "ተመዝገብ (Sign up)",
+      anonymousPass: "ተመዝገብ / እተው",
       admin: "ምምሕዳር",
       closeMenu: "ዕጸው",
     },
@@ -1540,21 +1584,21 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
     anonymousAuth: {
       badge: "ኣማራጺ · ብዘይ ውልቃዊ ሓበሬታ",
-      title: "ስም-ኣልቦ ምዝገባ (Sign up)",
+      title: "ስም-ኣልቦ ምዝገባን መእተውን (Sign up / Sign in)",
       subtitle:
-        "ዝተዛዘሙ ትምህርትታት ንምዕቃብ ናይ ብሓቂ ስም፣ ኢመይል ወይ ቁጽሪ ስልኪ ከይሃብኩም ብገለልተኛ ሳጓ ተመዝገቡ።",
+        "ዝተዛዘሙ ትምህርትታት ንምዕቃብን ንምምላስን ናይ ብሓቂ ስም፣ ኢመይል ወይ ስልኪ ከይሃብኩም ብሳጓ ተመዝገቡ ወይ እተዉ።",
       privacyWarning:
         "ኣገዳሲ፡ ስም-ኣልቦ ማለት ፈጺሙ ዘይርከብ ማለት ኣይኮነን። ትምህርትኹም ክትዕቅቡ ምስ ትደልዩ ጥራይ ተመዝገቡ፤ ኣብ ዝኾነ እዋን ክትድምስሱ ትኽእሉ።",
-      createTab: "ብስም-ኣልቦ ተመዝገብ",
-      restoreTab: "ምዝገባ ምለስ",
+      createTab: "ተመዝገብ (Sign up)",
+      restoreTab: "እተው (Sign in)",
       aliasLabel: "ገለልተኛ ሳጓ (ናይ ብሓቂ ስም ወይ ኢመይል ኣይትጽሓፉ)",
       generateAliasButton: "ሳጓ ፍጠር",
       pinLabel: "ምስጢራዊ ኮድ (PIN)",
       createButton: "ብስም-ኣልባ ተመዝገብ",
       creatingButton: "ይምዝገብ ኣሎ...",
       identifierLabel: "ሳጓኻ ወይ መምለሲ ኮድ",
-      restoreButton: "ምዕባለይ ምለስ",
-      restoringButton: "ይምለስ ኣሎ...",
+      restoreButton: "እተው (Sign in)",
+      restoringButton: "ይኣቱ ኣሎ...",
       activeTitle: "ስም-ኣልቦ ምዝገባ ንጡፍ እዩ",
       recoveryCodeLabel: "ነዚ መምለሲ ኮድ ዓቅቦ",
       recoveryHint:
@@ -1758,6 +1802,17 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       completedMessage: "እዚ ትምህርቲ ኣብዚ ክፍለ-ግዜ ተመዝጊቡ ኣሎ። ንምክልኻል ግዜ ስለ ዝሃብካ ነመስግን።",
       nextLessonButton: "ናብ ዝቕጽል ትምህርቲ ቀጽል",
       lessonNotFound: "እዚ ትምህርቲ ኣይተረኽበን።",
+      offlineSaveButton: "ብዘይ ኢንተርነት ዓቅብ",
+      offlineSavedLabel: "ብዘይ ኢንተርነት ተዓቂቡ",
+      offlineDownloadPackButton: "ናይ ኩሎም ትምህርትታት ጥርናፈ ኣውርድ",
+      offlineDownloadSingleButton: "ትምህርቲ ኣውርድ",
+      offlinePackSavedNote: "ኢንተርነት ኣብ ዘይብሉ ንምንባብ ኣብዚ መሳርሒ ተዓቂቡ ኣሎ።",
+      audioBadge: "ናይ ድምጺ ትምህርቲ",
+      audioHeading: "ነዚ ናይ 3 ደቒቕ ትምህርቲ ስምዑ",
+      audioPlayButton: "ስማዕ",
+      audioPauseButton: "ኣዕርፍ",
+      audioStopButton: "ደው ኣብል",
+      audioTranscriptToggle: "ጽሑፍ ድምጺ",
     },
     practice: {
       title: "ልምምድ",
