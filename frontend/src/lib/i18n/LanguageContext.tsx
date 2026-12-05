@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { updateMyPreferences } from "@/lib/api-client";
 import {
   DEFAULT_LANGUAGE,
   getDictionary,
@@ -84,6 +85,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       // Ignore storage write errors.
     }
     window.dispatchEvent(new Event(LANGUAGE_CHANGE_EVENT));
+    void updateMyPreferences({ languageCode: next });
   }, []);
 
   const value: LanguageContextValue = {
