@@ -102,6 +102,13 @@ export default function LearnPage() {
           <span>{t.nav.normsPulse}</span>
           <span aria-hidden="true">→</span>
         </Link>
+        <Link
+          href="/quizzes"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sh-border)] bg-[var(--sh-sage-bg)] px-4 py-2 text-xs font-semibold text-[var(--sh-sage-text)] transition-colors hover:bg-[var(--sh-secondary-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
+        >
+          <span>Quizzes</span>
+          <span aria-hidden="true">→</span>
+        </Link>
       </div>
 
       <div className="grid items-stretch gap-5 md:grid-cols-2">

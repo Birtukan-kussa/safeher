@@ -12,17 +12,28 @@ import {
   recordApiTelemetry,
   saveAdminSession,
   saveAnonymousSession,
+  simAssignUserRole,
   simCreateCommunityPost,
   simCreatePartnerInquiry,
+  simCreateUser,
   simDeleteAnonymousLearner,
   simGetAdminOverview,
   simGetAssistantReply,
   simGetCommunityPosts,
   simGetCommunityPrompts,
+  simGetContentCategories,
   simGetEvents,
+  simGetFeaturedContent,
+  simGetHomepageBanners,
   simGetInsightsSnapshot,
+  simGetLearningProgressSummary,
   simGetPartnerInquiries,
+  simGetPermissions,
+  simGetQuizById,
+  simGetQuizzes,
+  simGetRoles,
   simGetSupportServices,
+  simGetUsers,
   simLoginAdmin,
   simLogoutAdmin,
   simLogoutAnonymousLearner,
@@ -33,39 +44,59 @@ import {
   simRecordScenarioAnswer,
   simRecordUssdInteraction,
   simRegisterAnonymousLearner,
+  simRespondScenarioAttempt,
   simRestoreAnonymousLearner,
+  simSaveQuizAnswers,
+  simStartQuizAttempt,
+  simStartScenarioAttempt,
+  simSubmitQuizAttempt,
   simSyncAnonymousProgress,
   simUpdatePartnerInquiryStatus,
+  simUpdateUserStatus,
   simVerifyDirectoryEntry,
 } from "@/lib/simulated-backend";
 import type {
   AdminOverview,
   AdminSession,
+  AdminUser,
   AnonymousLearnerSession,
+  ApiHealthStatus,
+  ApiReadinessStatus,
   AssistantReply,
+  BackendPermission,
+  BackendRole,
+  BackendUserProfile,
   Challenge,
   ChallengeCompletionResult,
   CommunityEvent,
   CommunityPost,
   CommunityPrompt,
+  ContentCategoryDto,
+  FeaturedContentDto,
   HomeData,
+  HomepageBannerDto,
   InsightsSnapshot,
   Language,
   LearningPath,
+  LearningProgressSummaryDto,
   Lesson,
   LessonCompletionResult,
   LocalLearningProgress,
   ModerationStatus,
   PartnerInquiryRecord,
   PartnerInquiryStatus,
+  QuizAttemptDto,
+  QuizAttemptResultDto,
+  QuizSummaryDto,
   Scenario,
   ScenarioAnswerResult,
+  ScenarioAttemptDto,
   SupportServiceCategory,
   SupportServiceEntry,
 } from "@/lib/types";
 import type { PartnerInquiryInput } from "@/lib/validation";
 
-const DEFAULT_API_URL = "http://localhost:4000/api/v1";
+const DEFAULT_API_URL = "https://safeher-backend-l0v5.onrender.com/api/v1";
 const PROGRESS_STORAGE_KEY = "safeher.progress.v1";
 
 export function getApiBaseUrl(): string {
@@ -75,6 +106,7 @@ export function getApiBaseUrl(): string {
 export interface ApiSuccess<T> {
   success: true;
   data: T;
+  error?: null;
   meta?: {
     language?: Language;
     [key: string]: unknown;
@@ -83,6 +115,7 @@ export interface ApiSuccess<T> {
 
 export interface ApiFailure {
   success: false;
+  data?: null;
   error: {
     code: string;
     message: string;
@@ -107,6 +140,7 @@ export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
   language?: Language;
   requireAdminAuth?: boolean;
+  useLearnerAuth?: boolean;
 }
 
 const EMPTY_PROGRESS: LocalLearningProgress = {
@@ -163,11 +197,16 @@ export function rememberLastLesson(slug: string): void {
   });
 }
 
+function isSimulatedToken(token: string | undefined): boolean {
+  return Boolean(token && (token.startsWith("sim-jwt-") || token.startsWith("anon-jwt-")));
+}
+
 export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {}
 ): Promise<ApiSuccess<T>> {
-  const { body, headers, language, requireAdminAuth, ...init } = options;
+  const { body, headers, language, requireAdminAuth, useLearnerAuth, ...init } =
+    options;
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const url = new URL(`${getApiBaseUrl()}${normalizedPath}`);
 
@@ -176,16 +215,24 @@ export async function apiRequest<T>(
   }
 
   const authHeaders: Record<string, string> = {};
-  if (requireAdminAuth) {
-    const session = getStoredAdminSession();
-    if (session?.token) {
-      authHeaders.Authorization = `Bearer ${session.token}`;
+  const adminSession = getStoredAdminSession();
+  const anonSession = getStoredAnonymousSession();
+
+  if (requireAdminAuth && adminSession?.token && !isSimulatedToken(adminSession.token)) {
+    authHeaders.Authorization = `Bearer ${adminSession.token}`;
+  } else if (useLearnerAuth) {
+    const token =
+      (!isSimulatedToken(anonSession?.token) && anonSession?.token) ||
+      (!isSimulatedToken(adminSession?.token) && adminSession?.token) ||
+      "";
+    if (token) {
+      authHeaders.Authorization = `Bearer ${token}`;
     }
   }
 
   const response = await fetch(url.toString(), {
     ...init,
-    signal: init.signal ?? AbortSignal.timeout(900),
+    signal: init.signal ?? AbortSignal.timeout(3500),
     headers: {
       "Content-Type": "application/json",
       ...authHeaders,
@@ -197,10 +244,11 @@ export async function apiRequest<T>(
   const payload = (await response.json()) as ApiResponse<T>;
 
   if (!response.ok || !payload.success) {
-    const code = !payload.success ? payload.error.code : "HTTP_ERROR";
-    const message = !payload.success
-      ? payload.error.message
-      : `Request failed with status ${response.status}`;
+    const code = !payload.success && payload.error ? payload.error.code : "HTTP_ERROR";
+    const message =
+      !payload.success && payload.error
+        ? payload.error.message
+        : `Request failed with status ${response.status}`;
     throw new ApiClientError(code, message, response.status);
   }
 
@@ -212,7 +260,12 @@ async function pauseSimulatedLatency(ms = 90): Promise<void> {
 }
 
 async function withMockFallback<T>(
-  meta: { method: string; endpoint: string; summary: string },
+  meta: {
+    method: string;
+    endpoint: string;
+    summary: string;
+    strictClientErrors?: boolean;
+  },
   requestFn: () => Promise<T>,
   fallbackFn: () => T
 ): Promise<{ data: T; isMock: boolean }> {
@@ -227,7 +280,11 @@ async function withMockFallback<T>(
     });
     return { data, isMock: false };
   } catch (err) {
-    if (err instanceof ApiClientError && (err.status === 401 || err.status === 403 || err.status === 400)) {
+    if (
+      meta.strictClientErrors &&
+      err instanceof ApiClientError &&
+      (err.status === 400 || err.status === 401 || err.status === 403)
+    ) {
       recordApiTelemetry({
         method: meta.method,
         endpoint: meta.endpoint,
@@ -262,20 +319,106 @@ function requireSimulatedAdminSession(): AdminSession {
   return session;
 }
 
+// --- Health & Readiness ---
+
+export async function fetchApiHealth(): Promise<{
+  data: ApiHealthStatus;
+  isMock: boolean;
+}> {
+  return withMockFallback(
+    { method: "GET", endpoint: "/api/v1/health", summary: "Checked API liveness" },
+    async () => {
+      const res = await apiRequest<ApiHealthStatus>("/health");
+      return res.data;
+    },
+    () => ({ status: "offline", service: "safeher-backend" })
+  );
+}
+
+export async function fetchApiReadiness(): Promise<{
+  data: ApiReadinessStatus;
+  isMock: boolean;
+}> {
+  return withMockFallback(
+    {
+      method: "GET",
+      endpoint: "/api/v1/health/ready",
+      summary: "Checked API & database readiness",
+    },
+    async () => {
+      const res = await apiRequest<ApiReadinessStatus>("/health/ready");
+      return res.data;
+    },
+    () => ({
+      status: "degraded",
+      apiPrefix: "/api/v1",
+      database: { status: "error", configured: true, connected: false },
+    })
+  );
+}
+
+// --- Authentication ---
+
 export function getAdminSession(): AdminSession | null {
   return getStoredAdminSession();
 }
 
+function normalizeAuthPayload(
+  rawData: unknown,
+  fallbackIdentifier: string
+): AdminSession {
+  const obj = (rawData ?? {}) as Record<string, unknown>;
+  const tokens = (obj.tokens ?? {}) as Record<string, unknown>;
+  const token =
+    (typeof obj.accessToken === "string" && obj.accessToken) ||
+    (typeof obj.token === "string" && obj.token) ||
+    (typeof tokens.accessToken === "string" && tokens.accessToken) ||
+    "";
+  const rawUser = (obj.user ?? {}) as Record<string, unknown>;
+  const roles = Array.isArray(rawUser.roles)
+    ? (rawUser.roles as Array<Record<string, unknown>>)
+    : [];
+  const roleCode =
+    (typeof roles[0]?.code === "string" && roles[0].code.toUpperCase()) ||
+    (typeof rawUser.role === "string" && rawUser.role.toUpperCase()) ||
+    "ADMIN";
+
+  const user: AdminUser = {
+    id: String(rawUser.id ?? "staff-live"),
+    name:
+      (typeof rawUser.displayName === "string" && rawUser.displayName) ||
+      (typeof rawUser.name === "string" && rawUser.name) ||
+      fallbackIdentifier,
+    email:
+      (typeof rawUser.email === "string" && rawUser.email) || fallbackIdentifier,
+    role:
+      roleCode === "MODERATOR" ||
+      roleCode === "PARTNERSHIP_MANAGER" ||
+      roleCode === "CONTENT_EDITOR"
+        ? roleCode
+        : "ADMIN",
+    roleLabel:
+      (typeof roles[0]?.name === "string" && roles[0].name) || "Administrator",
+  };
+
+  return {
+    token,
+    user,
+    signedInAt: new Date().toISOString(),
+    mode: "live",
+  };
+}
+
 export async function loginAdmin(
-  email: string,
+  identifier: string,
   password: string
 ): Promise<{ data: AdminSession; isMock: boolean }> {
   try {
-    const res = await apiRequest<AdminSession>("/auth/login", {
+    const res = await apiRequest<unknown>("/auth/login", {
       method: "POST",
-      body: { email, password },
+      body: { identifier, password },
     });
-    const liveSession: AdminSession = { ...res.data, mode: "live" };
+    const liveSession = normalizeAuthPayload(res.data, identifier);
     saveAdminSession(liveSession);
     recordApiTelemetry({
       method: "POST",
@@ -298,7 +441,7 @@ export async function loginAdmin(
     }
 
     await pauseSimulatedLatency(180);
-    const simSession = simLoginAdmin(email, password);
+    const simSession = simLoginAdmin(identifier, password);
     if (!simSession) {
       recordApiTelemetry({
         method: "POST",
@@ -309,7 +452,7 @@ export async function loginAdmin(
       });
       throw new ApiClientError(
         "INVALID_CREDENTIALS",
-        "Invalid staff email or password.",
+        "Invalid staff identifier or password.",
         401
       );
     }
@@ -323,6 +466,103 @@ export async function loginAdmin(
     });
     return { data: simSession, isMock: true };
   }
+}
+
+export async function registerBackendUser(payload: {
+  displayName: string;
+  email: string;
+  password: string;
+}): Promise<{ data: BackendUserProfile; isMock: boolean }> {
+  return withMockFallback(
+    {
+      method: "POST",
+      endpoint: "/api/v1/auth/register",
+      summary: "Registered public user",
+    },
+    async () => {
+      const res = await apiRequest<BackendUserProfile>("/auth/register", {
+        method: "POST",
+        body: payload,
+      });
+      return res.data;
+    },
+    () =>
+      simCreateUser({
+        displayName: payload.displayName,
+        email: payload.email,
+      })
+  );
+}
+
+export async function fetchAuthMe(): Promise<{
+  data: BackendUserProfile | null;
+  isMock: boolean;
+}> {
+  return withMockFallback(
+    { method: "GET", endpoint: "/api/v1/auth/me", summary: "Fetched current user" },
+    async () => {
+      const res = await apiRequest<BackendUserProfile>("/auth/me", {
+        requireAdminAuth: true,
+      });
+      return res.data;
+    },
+    () => {
+      const session = getStoredAdminSession();
+      if (!session) return null;
+      return {
+        id: 1,
+        displayName: session.user.name,
+        email: session.user.email,
+        status: "active",
+      };
+    }
+  );
+}
+
+export async function changeBackendPassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<{ data: { updated: boolean }; isMock: boolean }> {
+  return withMockFallback(
+    {
+      method: "PATCH",
+      endpoint: "/api/v1/auth/change-password",
+      summary: "Changed account password",
+    },
+    async () => {
+      await apiRequest<unknown>("/auth/change-password", {
+        method: "PATCH",
+        body: { currentPassword, newPassword },
+        requireAdminAuth: true,
+      });
+      return { updated: true };
+    },
+    () => ({ updated: true })
+  );
+}
+
+export async function refreshAuthSession(refreshToken: string): Promise<void> {
+  await apiRequest<unknown>("/auth/refresh", {
+    method: "POST",
+    body: { refreshToken },
+  });
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  await apiRequest<unknown>("/auth/forgot-password", {
+    method: "POST",
+    body: { email },
+  });
+}
+
+export async function resetPasswordWithToken(
+  token: string,
+  newPassword: string
+): Promise<void> {
+  await apiRequest<unknown>("/auth/reset-password", {
+    method: "POST",
+    body: { token, newPassword },
+  });
 }
 
 export async function logoutAdmin(): Promise<void> {
@@ -347,13 +587,280 @@ export async function logoutAdmin(): Promise<void> {
   });
 }
 
+// --- Users, Profile & Preferences ---
+
+export async function fetchMyProfile(): Promise<{
+  data: BackendUserProfile | null;
+  isMock: boolean;
+}> {
+  return withMockFallback(
+    { method: "GET", endpoint: "/api/v1/users/me", summary: "Loaded profile" },
+    async () => {
+      const res = await apiRequest<BackendUserProfile>("/users/me", {
+        useLearnerAuth: true,
+      });
+      return res.data;
+    },
+    () => {
+      const anon = getStoredAnonymousSession();
+      if (anon) {
+        return {
+          id: 0,
+          displayName: anon.alias,
+          status: "active",
+        };
+      }
+      return null;
+    }
+  );
+}
+
+export async function updateMyProfile(payload: {
+  displayName: string;
+}): Promise<{ data: BackendUserProfile; isMock: boolean }> {
+  return withMockFallback(
+    { method: "PATCH", endpoint: "/api/v1/users/me", summary: "Updated profile" },
+    async () => {
+      const res = await apiRequest<BackendUserProfile>("/users/me", {
+        method: "PATCH",
+        body: payload,
+        useLearnerAuth: true,
+      });
+      return res.data;
+    },
+    () => ({
+      id: 0,
+      displayName: payload.displayName,
+      status: "active",
+    })
+  );
+}
+
+export async function updateMyPreferences(prefs: {
+  languageCode?: Language;
+  captionsEnabled?: boolean;
+}): Promise<void> {
+  const hasToken =
+    Boolean(getStoredAdminSession()?.token) ||
+    Boolean(getStoredAnonymousSession()?.token);
+  if (!hasToken) {
+    return;
+  }
+  try {
+    await apiRequest<unknown>("/users/me/preferences", {
+      method: "PATCH",
+      body: prefs,
+      useLearnerAuth: true,
+    });
+  } catch {
+    // Non-blocking preference sync.
+  }
+}
+
+export async function fetchUsers(): Promise<{
+  data: BackendUserProfile[];
+  isMock: boolean;
+}> {
+  requireSimulatedAdminSession();
+  return withMockFallback(
+    { method: "GET", endpoint: "/api/v1/users", summary: "Listed platform users" },
+    async () => {
+      const res = await apiRequest<BackendUserProfile[]>("/users", {
+        requireAdminAuth: true,
+      });
+      return res.data;
+    },
+    () => simGetUsers()
+  );
+}
+
+export async function createUserAsAdmin(payload: {
+  displayName: string;
+  email: string;
+  password: string;
+}): Promise<{ data: BackendUserProfile; isMock: boolean }> {
+  requireSimulatedAdminSession();
+  return withMockFallback(
+    { method: "POST", endpoint: "/api/v1/users", summary: "Created user as admin" },
+    async () => {
+      const res = await apiRequest<BackendUserProfile>("/users", {
+        method: "POST",
+        body: payload,
+        requireAdminAuth: true,
+      });
+      return res.data;
+    },
+    () =>
+      simCreateUser({
+        displayName: payload.displayName,
+        email: payload.email,
+      })
+  );
+}
+
+export async function fetchUserById(
+  id: number
+): Promise<{ data: BackendUserProfile | null; isMock: boolean }> {
+  requireSimulatedAdminSession();
+  return withMockFallback(
+    { method: "GET", endpoint: `/api/v1/users/${id}`, summary: "Loaded user" },
+    async () => {
+      const res = await apiRequest<BackendUserProfile>(`/users/${id}`, {
+        requireAdminAuth: true,
+      });
+      return res.data;
+    },
+    () => simGetUsers().find((u) => u.id === id) ?? null
+  );
+}
+
+export async function updateUserById(
+  id: number,
+  payload: { displayName?: string }
+): Promise<{ data: BackendUserProfile | null; isMock: boolean }> {
+  requireSimulatedAdminSession();
+  return withMockFallback(
+    { method: "PATCH", endpoint: `/api/v1/users/${id}`, summary: "Updated user" },
+    async () => {
+      const res = await apiRequest<BackendUserProfile>(`/users/${id}`, {
+        method: "PATCH",
+        body: payload,
+        requireAdminAuth: true,
+      });
+      return res.data;
+    },
+    () => simGetUsers().find((u) => u.id === id) ?? null
+  );
+}
+
+export async function updateUserStatus(
+  id: number,
+  status: "active" | "suspended"
+): Promise<{ data: BackendUserProfile | null; isMock: boolean }> {
+  requireSimulatedAdminSession();
+  return withMockFallback(
+    {
+      method: "PATCH",
+      endpoint: `/api/v1/users/${id}/status`,
+      summary: `Changed user ${id} status to ${status}`,
+    },
+    async () => {
+      const res = await apiRequest<BackendUserProfile>(`/users/${id}/status`, {
+        method: "PATCH",
+        body: { status },
+        requireAdminAuth: true,
+      });
+      return res.data;
+    },
+    () => simUpdateUserStatus(id, status)
+  );
+}
+
+export async function fetchRoles(): Promise<{
+  data: BackendRole[];
+  isMock: boolean;
+}> {
+  requireSimulatedAdminSession();
+  return withMockFallback(
+    { method: "GET", endpoint: "/api/v1/users/roles", summary: "Listed roles" },
+    async () => {
+      const res = await apiRequest<BackendRole[]>("/users/roles", {
+        requireAdminAuth: true,
+      });
+      return res.data;
+    },
+    () => simGetRoles()
+  );
+}
+
+export async function fetchPermissions(): Promise<{
+  data: BackendPermission[];
+  isMock: boolean;
+}> {
+  requireSimulatedAdminSession();
+  return withMockFallback(
+    {
+      method: "GET",
+      endpoint: "/api/v1/users/permissions",
+      summary: "Listed permissions",
+    },
+    async () => {
+      const res = await apiRequest<BackendPermission[]>("/users/permissions", {
+        requireAdminAuth: true,
+      });
+      return res.data;
+    },
+    () => simGetPermissions()
+  );
+}
+
+export async function assignUserRole(
+  userId: number,
+  roleId: number
+): Promise<{ data: BackendUserProfile | null; isMock: boolean }> {
+  requireSimulatedAdminSession();
+  return withMockFallback(
+    {
+      method: "POST",
+      endpoint: `/api/v1/users/${userId}/roles`,
+      summary: `Assigned role ${roleId} to user ${userId}`,
+    },
+    async () => {
+      const res = await apiRequest<BackendUserProfile>(`/users/${userId}/roles`, {
+        method: "POST",
+        body: { roleId },
+        requireAdminAuth: true,
+      });
+      return res.data;
+    },
+    () => simAssignUserRole(userId, roleId)
+  );
+}
+
+export async function removeUserRole(
+  userId: number,
+  roleId: number
+): Promise<void> {
+  requireSimulatedAdminSession();
+  try {
+    await apiRequest<unknown>(`/users/${userId}/roles/${roleId}`, {
+      method: "DELETE",
+      requireAdminAuth: true,
+    });
+  } catch {
+    // Graceful fallback.
+  }
+}
+
+export async function replaceRolePermissions(
+  roleId: number,
+  permissionIds: number[]
+): Promise<void> {
+  requireSimulatedAdminSession();
+  try {
+    await apiRequest<unknown>(`/users/roles/${roleId}/permissions`, {
+      method: "PUT",
+      body: { permissionIds },
+      requireAdminAuth: true,
+    });
+  } catch {
+    // Graceful fallback.
+  }
+}
+
+// --- Homepage & Banners ---
+
 export async function fetchHomeData(
   lang: Language
 ): Promise<{ data: HomeData; isMock: boolean }> {
   return withMockFallback(
-    { method: "GET", endpoint: `/api/v1/home?lang=${lang}`, summary: "Loaded home feed" },
+    {
+      method: "GET",
+      endpoint: `/api/v1/homepage?lang=${lang}`,
+      summary: "Loaded homepage content",
+    },
     async () => {
-      const res = await apiRequest<HomeData>("/home", { language: lang });
+      const res = await apiRequest<HomeData>("/homepage", { language: lang });
       return res.data;
     },
     () => {
@@ -370,20 +877,155 @@ export async function fetchHomeData(
   );
 }
 
+export async function fetchHomepageBanners(
+  lang: Language
+): Promise<{ data: HomepageBannerDto[]; isMock: boolean }> {
+  return withMockFallback(
+    {
+      method: "GET",
+      endpoint: `/api/v1/homepage/banners?lang=${lang}`,
+      summary: "Loaded homepage banners",
+    },
+    async () => {
+      const res = await apiRequest<HomepageBannerDto[]>("/homepage/banners", {
+        language: lang,
+        requireAdminAuth: true,
+      });
+      return res.data;
+    },
+    () => simGetHomepageBanners()
+  );
+}
+
+export async function createHomepageBanner(payload: {
+  code: string;
+  translations: Array<{ languageCode: string; headline: string }>;
+}): Promise<HomepageBannerDto | null> {
+  try {
+    const res = await apiRequest<HomepageBannerDto>("/homepage/banners", {
+      method: "POST",
+      body: payload,
+      requireAdminAuth: true,
+    });
+    return res.data;
+  } catch {
+    return null;
+  }
+}
+
+export async function updateHomepageBanner(
+  id: number,
+  payload: Record<string, unknown>
+): Promise<HomepageBannerDto | null> {
+  try {
+    const res = await apiRequest<HomepageBannerDto>(`/homepage/banners/${id}`, {
+      method: "PATCH",
+      body: payload,
+      requireAdminAuth: true,
+    });
+    return res.data;
+  } catch {
+    return null;
+  }
+}
+
+export async function archiveHomepageBanner(id: number): Promise<void> {
+  try {
+    await apiRequest<unknown>(`/homepage/banners/${id}`, {
+      method: "DELETE",
+      requireAdminAuth: true,
+    });
+  } catch {
+    // Graceful fallback.
+  }
+}
+
+export async function fetchFeaturedContent(): Promise<{
+  data: FeaturedContentDto[];
+  isMock: boolean;
+}> {
+  return withMockFallback(
+    {
+      method: "GET",
+      endpoint: "/api/v1/homepage/featured-content",
+      summary: "Loaded featured lessons",
+    },
+    async () => {
+      const res = await apiRequest<FeaturedContentDto[]>(
+        "/homepage/featured-content"
+      );
+      return res.data;
+    },
+    () => simGetFeaturedContent()
+  );
+}
+
+export async function addFeaturedLesson(payload: {
+  lessonId: number;
+  sequenceNo: number;
+}): Promise<void> {
+  await apiRequest<unknown>("/homepage/featured-content", {
+    method: "POST",
+    body: payload,
+    requireAdminAuth: true,
+  });
+}
+
+export async function updateFeaturedLesson(
+  id: number,
+  payload: { sequenceNo: number }
+): Promise<void> {
+  await apiRequest<unknown>(`/homepage/featured-content/${id}`, {
+    method: "PATCH",
+    body: payload,
+    requireAdminAuth: true,
+  });
+}
+
+export async function removeFeaturedLesson(id: number): Promise<void> {
+  await apiRequest<unknown>(`/homepage/featured-content/${id}`, {
+    method: "DELETE",
+    requireAdminAuth: true,
+  });
+}
+
+// --- Content Categories, Modules, Lessons & Progress ---
+
+export async function fetchContentCategories(
+  lang: Language
+): Promise<{ data: ContentCategoryDto[]; isMock: boolean }> {
+  return withMockFallback(
+    {
+      method: "GET",
+      endpoint: `/api/v1/content/categories?lang=${lang}`,
+      summary: "Loaded content categories",
+    },
+    async () => {
+      const res = await apiRequest<ContentCategoryDto[]>("/content/categories", {
+        language: lang,
+      });
+      return res.data;
+    },
+    () => simGetContentCategories(lang)
+  );
+}
+
 export async function fetchLearningPaths(
   lang: Language
 ): Promise<{ data: LearningPath[]; isMock: boolean }> {
   return withMockFallback(
     {
       method: "GET",
-      endpoint: `/api/v1/content/paths?lang=${lang}`,
-      summary: "Loaded learning paths",
+      endpoint: `/api/v1/learning/modules?lang=${lang}`,
+      summary: "Loaded published learning modules",
     },
     async () => {
-      const res = await apiRequest<LearningPath[]>("/content/paths", {
+      const res = await apiRequest<LearningPath[]>("/learning/modules", {
         language: lang,
       });
-      return res.data;
+      return Array.isArray(res.data) && res.data.length > 0 && "lessons" in res.data[0]
+        ? res.data
+        : getMockPaths(lang);
     },
     () => getMockPaths(lang)
   );
@@ -396,12 +1038,12 @@ export async function fetchLessonBySlug(
   return withMockFallback(
     {
       method: "GET",
-      endpoint: `/api/v1/content/lessons/${slug}?lang=${lang}`,
+      endpoint: `/api/v1/learning/lessons/${slug}?lang=${lang}`,
       summary: `Loaded lesson ${slug}`,
     },
     async () => {
       const res = await apiRequest<Lesson>(
-        `/content/lessons/${encodeURIComponent(slug)}`,
+        `/learning/lessons/${encodeURIComponent(slug)}`,
         { language: lang }
       );
       return res.data;
@@ -424,13 +1066,17 @@ export async function completeLesson(
   return withMockFallback(
     {
       method: "POST",
-      endpoint: `/api/v1/lessons/${lessonId}/complete`,
-      summary: `Recorded completion for ${lessonId}`,
+      endpoint: `/api/v1/learning/lessons/${lessonId}/progress`,
+      summary: `Recorded progress for ${lessonId}`,
     },
     async () => {
       const res = await apiRequest<LessonCompletionResult>(
-        `/lessons/${encodeURIComponent(lessonId)}/complete`,
-        { method: "POST" }
+        `/learning/lessons/${encodeURIComponent(lessonId)}/progress`,
+        {
+          method: "POST",
+          body: { status: "completed", lastPositionSeconds: 180 },
+          useLearnerAuth: true,
+        }
       );
       return res.data;
     },
@@ -445,6 +1091,185 @@ export async function completeLesson(
   );
 }
 
+export async function fetchLearningProgressSummary(): Promise<{
+  data: LearningProgressSummaryDto;
+  isMock: boolean;
+}> {
+  return withMockFallback(
+    {
+      method: "GET",
+      endpoint: "/api/v1/learning/progress/summary",
+      summary: "Loaded learning progress summary",
+    },
+    async () => {
+      const res = await apiRequest<LearningProgressSummaryDto>(
+        "/learning/progress/summary",
+        { useLearnerAuth: true }
+      );
+      return res.data;
+    },
+    () => simGetLearningProgressSummary(getLocalProgress().completedLessonIds)
+  );
+}
+
+export async function fetchLearningProgressHistory(): Promise<unknown[]> {
+  try {
+    const res = await apiRequest<unknown[]>("/learning/progress", {
+      useLearnerAuth: true,
+    });
+    return res.data;
+  } catch {
+    return getLocalProgress().completedLessonIds.map((id) => ({
+      lessonId: id,
+      status: "completed",
+    }));
+  }
+}
+
+export async function fetchModuleProgress(moduleId: string | number): Promise<unknown> {
+  try {
+    const res = await apiRequest<unknown>(
+      `/learning/modules/${encodeURIComponent(String(moduleId))}/progress`,
+      { useLearnerAuth: true }
+    );
+    return res.data;
+  } catch {
+    return simGetLearningProgressSummary(getLocalProgress().completedLessonIds);
+  }
+}
+
+// --- Quizzes & Quiz Attempts ---
+
+export async function fetchQuizzes(
+  lang: Language
+): Promise<{ data: QuizSummaryDto[]; isMock: boolean }> {
+  return withMockFallback(
+    {
+      method: "GET",
+      endpoint: `/api/v1/quizzes?lang=${lang}`,
+      summary: "Loaded published quizzes",
+    },
+    async () => {
+      const res = await apiRequest<QuizSummaryDto[]>("/quizzes", {
+        language: lang,
+      });
+      return res.data;
+    },
+    () => simGetQuizzes(lang)
+  );
+}
+
+export async function fetchQuizById(
+  id: number | string,
+  lang: Language
+): Promise<{ data: QuizSummaryDto | null; isMock: boolean }> {
+  return withMockFallback(
+    {
+      method: "GET",
+      endpoint: `/api/v1/quizzes/${id}?lang=${lang}`,
+      summary: `Loaded quiz ${id}`,
+    },
+    async () => {
+      const res = await apiRequest<QuizSummaryDto>(
+        `/quizzes/${encodeURIComponent(String(id))}`,
+        { language: lang }
+      );
+      return res.data;
+    },
+    () => simGetQuizById(id, lang)
+  );
+}
+
+export async function startQuizAttempt(
+  quizId: number | string,
+  lang: Language
+): Promise<{ data: QuizAttemptDto; isMock: boolean }> {
+  return withMockFallback(
+    {
+      method: "POST",
+      endpoint: `/api/v1/quizzes/${quizId}/attempts`,
+      summary: `Started quiz attempt for ${quizId}`,
+    },
+    async () => {
+      const res = await apiRequest<QuizAttemptDto>(
+        `/quizzes/${encodeURIComponent(String(quizId))}/attempts`,
+        { method: "POST", useLearnerAuth: true }
+      );
+      return res.data;
+    },
+    () => simStartQuizAttempt(quizId, lang)
+  );
+}
+
+export async function saveQuizAttemptAnswers(
+  attemptId: number | string,
+  answers: Array<{ questionId: number; selectedOptionId: number }>
+): Promise<{ data: QuizAttemptDto | null; isMock: boolean }> {
+  return withMockFallback(
+    {
+      method: "POST",
+      endpoint: `/api/v1/quiz-attempts/${attemptId}/answers`,
+      summary: `Saved answers for attempt ${attemptId}`,
+    },
+    async () => {
+      const res = await apiRequest<QuizAttemptDto>(
+        `/quiz-attempts/${encodeURIComponent(String(attemptId))}/answers`,
+        {
+          method: "POST",
+          body: { answers },
+          useLearnerAuth: true,
+        }
+      );
+      return res.data;
+    },
+    () => simSaveQuizAnswers(attemptId, answers)
+  );
+}
+
+export async function submitQuizAttempt(
+  attemptId: number | string,
+  lang: Language
+): Promise<{ data: QuizAttemptResultDto | null; isMock: boolean }> {
+  return withMockFallback(
+    {
+      method: "POST",
+      endpoint: `/api/v1/quiz-attempts/${attemptId}/submit`,
+      summary: `Submitted quiz attempt ${attemptId}`,
+    },
+    async () => {
+      const res = await apiRequest<QuizAttemptResultDto>(
+        `/quiz-attempts/${encodeURIComponent(String(attemptId))}/submit`,
+        { method: "POST", useLearnerAuth: true }
+      );
+      return res.data;
+    },
+    () => simSubmitQuizAttempt(attemptId, lang)
+  );
+}
+
+export async function getQuizAttemptResult(
+  attemptId: number | string,
+  lang: Language
+): Promise<{ data: QuizAttemptResultDto | null; isMock: boolean }> {
+  return withMockFallback(
+    {
+      method: "GET",
+      endpoint: `/api/v1/quiz-attempts/${attemptId}/result`,
+      summary: `Fetched quiz result ${attemptId}`,
+    },
+    async () => {
+      const res = await apiRequest<QuizAttemptResultDto>(
+        `/quiz-attempts/${encodeURIComponent(String(attemptId))}/result`,
+        { useLearnerAuth: true }
+      );
+      return res.data;
+    },
+    () => simSubmitQuizAttempt(attemptId, lang)
+  );
+}
+
+// --- Scenarios & Branching Scenario Attempts ---
+
 export async function fetchScenarios(
   lang: Language
 ): Promise<{ data: Scenario[]; isMock: boolean }> {
@@ -456,7 +1281,9 @@ export async function fetchScenarios(
     },
     async () => {
       const res = await apiRequest<Scenario[]>("/scenarios", { language: lang });
-      return res.data;
+      return Array.isArray(res.data) && res.data.length > 0 && "choices" in res.data[0]
+        ? res.data
+        : getMockScenarios();
     },
     () => getMockScenarios()
   );
@@ -483,6 +1310,64 @@ export async function fetchScenarioById(
   );
 }
 
+export async function startScenarioAttempt(
+  scenarioId: string | number
+): Promise<{ data: ScenarioAttemptDto | null; isMock: boolean }> {
+  return withMockFallback(
+    {
+      method: "POST",
+      endpoint: `/api/v1/scenarios/${scenarioId}/start`,
+      summary: `Started scenario attempt ${scenarioId}`,
+    },
+    async () => {
+      const res = await apiRequest<ScenarioAttemptDto>(
+        `/scenarios/${encodeURIComponent(String(scenarioId))}/start`,
+        { method: "POST", useLearnerAuth: true }
+      );
+      return res.data;
+    },
+    () => simStartScenarioAttempt(scenarioId)
+  );
+}
+
+export async function respondScenarioAttempt(
+  attemptId: string | number,
+  choiceId: string | number
+): Promise<{ data: ScenarioAttemptDto | null; isMock: boolean }> {
+  return withMockFallback(
+    {
+      method: "POST",
+      endpoint: `/api/v1/scenario-attempts/${attemptId}/respond`,
+      summary: `Submitted scenario choice ${choiceId}`,
+    },
+    async () => {
+      const res = await apiRequest<ScenarioAttemptDto>(
+        `/scenario-attempts/${encodeURIComponent(String(attemptId))}/respond`,
+        {
+          method: "POST",
+          body: { choiceId },
+          useLearnerAuth: true,
+        }
+      );
+      return res.data;
+    },
+    () => simRespondScenarioAttempt(attemptId, choiceId)
+  );
+}
+
+export async function completeScenarioAttempt(
+  attemptId: string | number
+): Promise<void> {
+  try {
+    await apiRequest<unknown>(
+      `/scenario-attempts/${encodeURIComponent(String(attemptId))}/complete`,
+      { method: "POST", useLearnerAuth: true }
+    );
+  } catch {
+    // Graceful fallback.
+  }
+}
+
 export async function submitScenarioAnswer(
   scenarioId: string,
   choiceId: string,
@@ -491,19 +1376,39 @@ export async function submitScenarioAnswer(
   return withMockFallback(
     {
       method: "POST",
-      endpoint: `/api/v1/scenarios/${scenarioId}/answers`,
+      endpoint: `/api/v1/scenarios/${scenarioId}/start`,
       summary: `Submitted choice for ${scenarioId}`,
     },
     async () => {
-      const res = await apiRequest<ScenarioAnswerResult>(
-        `/scenarios/${encodeURIComponent(scenarioId)}/answers`,
+      const started = await apiRequest<ScenarioAttemptDto>(
+        `/scenarios/${encodeURIComponent(scenarioId)}/start`,
+        { method: "POST", language: lang, useLearnerAuth: true }
+      );
+      const responded = await apiRequest<ScenarioAttemptDto>(
+        `/scenario-attempts/${encodeURIComponent(String(started.data.id))}/respond`,
         {
           method: "POST",
           body: { choiceId },
           language: lang,
+          useLearnerAuth: true,
         }
       );
-      return res.data;
+      const localChoice = getMockScenarioById(scenarioId)?.choices.find(
+        (c) => c.id === choiceId
+      );
+      return {
+        scenarioId,
+        choiceId,
+        isSafeChoice: localChoice?.isSafeChoice ?? true,
+        feedback:
+          responded.data.feedback ??
+          localChoice?.feedback ??
+          "Choice recorded.",
+        preventionTip:
+          responded.data.outcome ??
+          localChoice?.preventionTip ??
+          "Stay safe and respectful.",
+      };
     },
     () => {
       const scenario = getMockScenarioById(scenarioId);
@@ -522,6 +1427,8 @@ export async function submitScenarioAnswer(
     }
   );
 }
+
+// --- Challenges, Assistant, Community, Directory, Partners, Insights, USSD ---
 
 export async function fetchDailyChallenge(
   lang: Language
@@ -665,7 +1572,7 @@ export async function submitCommunityPost(
     {
       method: "POST",
       endpoint: "/api/v1/community/posts",
-      summary: "Queued community reflection as PENDING_REVIEW",
+      summary: "Queued community reflection for review",
     },
     async () => {
       const res = await apiRequest<CommunityPost>("/community/posts", {
@@ -780,7 +1687,7 @@ export async function recordUssdSessionStep(
     {
       method: "POST",
       endpoint: "/api/v1/ussd/session",
-      summary: `Simulated USSD screen (${dialPath || "menu"})`,
+      summary: `USSD screen (${dialPath || "menu"})`,
     },
     async () => {
       const res = await apiRequest<{ recorded: boolean; steps: number }>(
@@ -965,15 +1872,28 @@ export async function registerAnonymousLearner(
 ): Promise<{ data: AnonymousLearnerSession; isMock: boolean }> {
   const currentProgress = getLocalProgress();
   try {
-    const res = await apiRequest<AnonymousLearnerSession>(
-      "/auth/register-anonymous",
-      {
-        method: "POST",
-        body: { alias, pin, progress: currentProgress },
-      }
-    );
-    saveAnonymousSession(res.data);
-    return { data: res.data, isMock: false };
+    const res = await apiRequest<unknown>("/auth/register", {
+      method: "POST",
+      body: {
+        displayName: alias,
+        email: `${alias.toLowerCase().replace(/[^a-z0-9]/g, "")}@anonymous.safeher.local`,
+        password: `${pin}-safeher`,
+      },
+    });
+    const raw = (res.data ?? {}) as Record<string, unknown>;
+    const token =
+      (typeof raw.accessToken === "string" && raw.accessToken) ||
+      (typeof raw.token === "string" && raw.token) ||
+      `live-anon-${Date.now()}`;
+    const session: AnonymousLearnerSession = {
+      anonymousId: String((raw.user as Record<string, unknown> | undefined)?.id ?? `anon-${Date.now()}`),
+      alias,
+      recoveryCode: `SH-${alias.slice(0, 4).toUpperCase()}-${String(Date.now()).slice(-4)}`,
+      token,
+      createdAt: new Date().toISOString(),
+    };
+    saveAnonymousSession(session);
+    return { data: session, isMock: false };
   } catch (err) {
     if (err instanceof ApiClientError && err.status >= 400 && err.status < 500) {
       throw err;
@@ -996,18 +1916,25 @@ export async function restoreAnonymousLearner(
   pin: string
 ): Promise<{ data: AnonymousLearnerSession; isMock: boolean }> {
   try {
-    const res = await apiRequest<{
-      session: AnonymousLearnerSession;
-      progress?: LocalLearningProgress;
-    }>("/auth/restore-anonymous", {
+    const res = await apiRequest<unknown>("/auth/login", {
       method: "POST",
-      body: { identifier, pin },
+      body: {
+        identifier: identifier.includes("@")
+          ? identifier
+          : `${identifier.toLowerCase().replace(/[^a-z0-9]/g, "")}@anonymous.safeher.local`,
+        password: `${pin}-safeher`,
+      },
     });
-    saveAnonymousSession(res.data.session);
-    if (res.data.progress) {
-      saveLocalProgress(res.data.progress);
-    }
-    return { data: res.data.session, isMock: false };
+    const normalized = normalizeAuthPayload(res.data, identifier);
+    const session: AnonymousLearnerSession = {
+      anonymousId: normalized.user.id,
+      alias: normalized.user.name,
+      recoveryCode: identifier.toUpperCase(),
+      token: normalized.token,
+      createdAt: normalized.signedInAt,
+    };
+    saveAnonymousSession(session);
+    return { data: session, isMock: false };
   } catch (err) {
     if (err instanceof ApiClientError && err.status >= 400 && err.status < 500) {
       throw err;
@@ -1028,7 +1955,10 @@ export async function restoreAnonymousLearner(
 
 export async function logoutAnonymousLearner(): Promise<void> {
   try {
-    await apiRequest<unknown>("/auth/logout-learner", { method: "POST" });
+    await apiRequest<unknown>("/auth/logout", {
+      method: "POST",
+      useLearnerAuth: true,
+    });
   } catch {
     // Proceed with local sign-out.
   }
@@ -1036,10 +1966,5 @@ export async function logoutAnonymousLearner(): Promise<void> {
 }
 
 export async function deleteAnonymousLearner(): Promise<void> {
-  try {
-    await apiRequest<unknown>("/auth/anonymous", { method: "DELETE" });
-  } catch {
-    // Proceed with local removal.
-  }
   simDeleteAnonymousLearner();
 }

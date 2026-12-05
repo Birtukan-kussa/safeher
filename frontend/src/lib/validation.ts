@@ -42,7 +42,11 @@ export const partnerInquirySchema = z.object({
 });
 
 export const adminLoginSchema = z.object({
-  email: z.string().trim().email("Please enter a valid staff email address."),
+  email: z
+    .string()
+    .trim()
+    .min(3, "Please enter your staff email or phone number.")
+    .max(120),
   password: z
     .string()
     .min(6, "Password must be at least 6 characters.")

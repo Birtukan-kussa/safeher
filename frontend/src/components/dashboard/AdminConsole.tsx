@@ -3,20 +3,32 @@
 import { useCallback, useEffect, useState } from "react";
 import { DemoMetricsGrid } from "@/components/dashboard/DemoMetricsGrid";
 import {
+  assignUserRole,
   fetchAdminModerationQueue,
   fetchAdminOverview,
   fetchAdminPartnerInquiries,
+  fetchApiHealth,
+  fetchApiReadiness,
+  fetchHomepageBanners,
+  fetchRoles,
   fetchSupportServices,
+  fetchUsers,
   logoutAdmin,
   moderateCommunityPost,
   updatePartnerInquiryStatus,
+  updateUserStatus,
   verifyDirectoryEntry,
 } from "@/lib/api-client";
 import { useLanguage } from "@/lib/i18n";
 import type {
   AdminOverview,
   AdminSession,
+  ApiHealthStatus,
+  ApiReadinessStatus,
+  BackendRole,
+  BackendUserProfile,
   CommunityPost,
+  HomepageBannerDto,
   ModerationStatus,
   PartnerInquiryRecord,
   PartnerInquiryStatus,
@@ -34,25 +46,50 @@ const INQUIRY_STAGE_LABELS: Record<PartnerInquiryStatus, string> = {
 };
 
 export function AdminConsole({ session }: AdminConsoleProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [inquiries, setInquiries] = useState<PartnerInquiryRecord[]>([]);
   const [services, setServices] = useState<SupportServiceEntry[]>([]);
+  const [users, setUsers] = useState<BackendUserProfile[]>([]);
+  const [roles, setRoles] = useState<BackendRole[]>([]);
+  const [banners, setBanners] = useState<HomepageBannerDto[]>([]);
+  const [health, setHealth] = useState<ApiHealthStatus | null>(null);
+  const [readiness, setReadiness] = useState<ApiReadinessStatus | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
-    const [ovRes, postRes, inqRes, svcRes] = await Promise.all([
+    const [
+      ovRes,
+      postRes,
+      inqRes,
+      svcRes,
+      userRes,
+      roleRes,
+      bannerRes,
+      healthRes,
+      readyRes,
+    ] = await Promise.all([
       fetchAdminOverview(),
       fetchAdminModerationQueue(),
       fetchAdminPartnerInquiries(),
       fetchSupportServices(),
+      fetchUsers(),
+      fetchRoles(),
+      fetchHomepageBanners(language),
+      fetchApiHealth(),
+      fetchApiReadiness(),
     ]);
     setOverview(ovRes.data);
     setPosts(postRes.data);
     setInquiries(inqRes.data);
     setServices(svcRes.data);
-  }, []);
+    setUsers(userRes.data);
+    setRoles(roleRes.data);
+    setBanners(bannerRes.data);
+    setHealth(healthRes.data);
+    setReadiness(readyRes.data);
+  }, [language]);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,19 +98,41 @@ export function AdminConsole({ session }: AdminConsoleProps) {
       fetchAdminModerationQueue(),
       fetchAdminPartnerInquiries(),
       fetchSupportServices(),
-    ]).then(([ovRes, postRes, inqRes, svcRes]) => {
-      if (cancelled) {
-        return;
+      fetchUsers(),
+      fetchRoles(),
+      fetchHomepageBanners(language),
+      fetchApiHealth(),
+      fetchApiReadiness(),
+    ]).then(
+      ([
+        ovRes,
+        postRes,
+        inqRes,
+        svcRes,
+        userRes,
+        roleRes,
+        bannerRes,
+        healthRes,
+        readyRes,
+      ]) => {
+        if (cancelled) {
+          return;
+        }
+        setOverview(ovRes.data);
+        setPosts(postRes.data);
+        setInquiries(inqRes.data);
+        setServices(svcRes.data);
+        setUsers(userRes.data);
+        setRoles(roleRes.data);
+        setBanners(bannerRes.data);
+        setHealth(healthRes.data);
+        setReadiness(readyRes.data);
       }
-      setOverview(ovRes.data);
-      setPosts(postRes.data);
-      setInquiries(inqRes.data);
-      setServices(svcRes.data);
-    });
+    );
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [language]);
 
   const handleModerate = async (postId: string, status: ModerationStatus) => {
     setBusyId(postId);
@@ -108,6 +167,27 @@ export function AdminConsole({ session }: AdminConsoleProps) {
     }
   };
 
+  const handleToggleUserStatus = async (user: BackendUserProfile) => {
+    const nextStatus = user.status === "active" ? "suspended" : "active";
+    setBusyId(`user-${user.id}`);
+    try {
+      await updateUserStatus(user.id, nextStatus);
+      await loadAll();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleAssignRole = async (userId: number, roleId: number) => {
+    setBusyId(`role-${userId}`);
+    try {
+      await assignUserRole(userId, roleId);
+      await loadAll();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const pendingPosts = posts.filter((p) => p.status === "PENDING_REVIEW");
   const reviewedPosts = posts.filter((p) => p.status !== "PENDING_REVIEW");
 
@@ -119,6 +199,18 @@ export function AdminConsole({ session }: AdminConsoleProps) {
             <span className="rounded-full bg-[var(--sh-lavender-bg)] px-3 py-0.5 font-semibold text-[var(--sh-lavender-text)]">
               {session.user.roleLabel}
             </span>
+            {health ? (
+              <span
+                className={`rounded-full px-3 py-0.5 font-semibold ${
+                  health.status === "ok"
+                    ? "bg-[var(--sh-sage-bg)] text-[var(--sh-sage-text)]"
+                    : "bg-[var(--sh-blush-bg)] text-[var(--sh-blush-text)]"
+                }`}
+              >
+                API: {health.status} · DB:{" "}
+                {readiness?.database?.connected ? "connected" : "offline fallback"}
+              </span>
+            ) : null}
           </div>
           <h1 className="text-2xl font-bold text-[var(--sh-heading)] sm:text-3xl">
             {t.pages.adminTitle}
@@ -265,23 +357,23 @@ export function AdminConsole({ session }: AdminConsoleProps) {
                   {inq.message}
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  {(["NEW", "CONTACTED", "ACTIVE_PARTNER"] as PartnerInquiryStatus[]).map(
-                    (stage) => (
-                      <button
-                        key={stage}
-                        type="button"
-                        disabled={busyId === inq.id}
-                        onClick={() => void handleInquiryStage(inq.id, stage)}
-                        className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
-                          inq.status === stage
-                            ? "bg-[var(--sh-primary)] text-[var(--sh-button-text)]"
-                            : "border border-[var(--sh-border)] bg-[var(--sh-card)] text-[var(--sh-heading)] hover:bg-[var(--sh-lavender-bg)]"
-                        }`}
-                      >
-                        {INQUIRY_STAGE_LABELS[stage]}
-                      </button>
-                    )
-                  )}
+                  {(
+                    ["NEW", "CONTACTED", "ACTIVE_PARTNER"] as PartnerInquiryStatus[]
+                  ).map((stage) => (
+                    <button
+                      key={stage}
+                      type="button"
+                      disabled={busyId === inq.id}
+                      onClick={() => void handleInquiryStage(inq.id, stage)}
+                      className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                        inq.status === stage
+                          ? "bg-[var(--sh-primary)] text-[var(--sh-button-text)]"
+                          : "border border-[var(--sh-border)] bg-[var(--sh-card)] text-[var(--sh-heading)] hover:bg-[var(--sh-lavender-bg)]"
+                      }`}
+                    >
+                      {INQUIRY_STAGE_LABELS[stage]}
+                    </button>
+                  ))}
                 </div>
               </article>
             ))}
@@ -289,28 +381,103 @@ export function AdminConsole({ session }: AdminConsoleProps) {
         </section>
       </div>
 
-      <section className="space-y-4 rounded-[24px] border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+      {/* Staff Users & Roles Management */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="space-y-4 rounded-[24px] border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
+          <div className="space-y-1">
             <h2 className="text-lg font-bold text-[var(--sh-heading)]">
-              Support Directory Verification
+              Staff Accounts &amp; Roles
             </h2>
             <p className="text-xs text-[var(--sh-body)]">
-              Every listing requires a documented source and verification date before public display.
+              Manage staff status and role assignments.
             </p>
           </div>
-          <span className="rounded-full bg-[var(--sh-blue-bg)] px-3 py-0.5 text-xs font-semibold text-[var(--sh-blue-text)]">
-            {t.demoDataLabel}
-          </span>
-        </div>
 
-        <div className="grid gap-3 md:grid-cols-2">
-          {services.map((svc) => (
-            <div
-              key={svc.id}
-              className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card-muted)] p-4"
-            >
-              <div className="space-y-1">
+          <div className="space-y-3">
+            {users.map((user) => (
+              <div
+                key={user.id}
+                className="space-y-2.5 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card-muted)] p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-[var(--sh-heading)]">
+                      {user.displayName}
+                    </p>
+                    <p className="text-xs text-[var(--sh-body)]">
+                      {user.email ?? user.phone ?? `User #${user.id}`}
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                      user.status === "active"
+                        ? "bg-[var(--sh-sage-bg)] text-[var(--sh-sage-text)]"
+                        : "bg-[var(--sh-blush-bg)] text-[var(--sh-blush-text)]"
+                    }`}
+                  >
+                    {user.status}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {roles.map((r) => {
+                      const hasRole = (user.roles ?? []).some(
+                        (ur) => ur.id === r.id
+                      );
+                      return (
+                        <button
+                          key={r.id}
+                          type="button"
+                          disabled={busyId === `role-${user.id}`}
+                          onClick={() => void handleAssignRole(user.id, r.id)}
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                            hasRole
+                              ? "bg-[var(--sh-lavender-bg)] text-[var(--sh-lavender-text)]"
+                              : "border border-[var(--sh-border)] bg-[var(--sh-card)] text-[var(--sh-body)]"
+                          }`}
+                        >
+                          {r.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={busyId === `user-${user.id}`}
+                    onClick={() => void handleToggleUserStatus(user)}
+                    className="rounded-full border border-[var(--sh-border)] bg-[var(--sh-card)] px-3 py-1 text-xs font-semibold text-[var(--sh-heading)] hover:bg-[var(--sh-secondary-bg)]"
+                  >
+                    {user.status === "active" ? "Suspend" : "Activate"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-4 rounded-[24px] border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-[var(--sh-heading)]">
+                Support Directory &amp; Banners
+              </h2>
+              <p className="text-xs text-[var(--sh-body)]">
+                Verified service sources and active homepage banner state.
+              </p>
+            </div>
+            <span className="rounded-full bg-[var(--sh-blue-bg)] px-3 py-0.5 text-xs font-semibold text-[var(--sh-blue-text)]">
+              {banners.length} banner(s)
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            {services.map((svc) => (
+              <div
+                key={svc.id}
+                className="flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card-muted)] p-4"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold capitalize text-[var(--sh-heading)]">
                     {svc.region} · {svc.category}
@@ -330,24 +497,22 @@ export function AdminConsole({ session }: AdminConsoleProps) {
                 <p className="text-sm font-bold text-[var(--sh-heading)]">
                   {svc.name}
                 </p>
-                <p className="text-xs text-[var(--sh-body)]">
-                  Source: {svc.source} · Last checked: {svc.lastVerifiedAt}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--sh-body)]">
+                  <span>Last checked: {svc.lastVerifiedAt}</span>
+                  <button
+                    type="button"
+                    disabled={busyId === svc.id}
+                    onClick={() => void handleVerifyService(svc.id)}
+                    className="rounded-full border border-[var(--sh-border)] bg-[var(--sh-card)] px-3 py-1 font-semibold text-[var(--sh-heading)] hover:bg-[var(--sh-lavender-bg)]"
+                  >
+                    Mark verified today
+                  </button>
+                </div>
               </div>
-              <div>
-                <button
-                  type="button"
-                  disabled={busyId === svc.id}
-                  onClick={() => void handleVerifyService(svc.id)}
-                  className="rounded-full border border-[var(--sh-border)] bg-[var(--sh-card)] px-3.5 py-1.5 text-xs font-semibold text-[var(--sh-heading)] hover:bg-[var(--sh-lavender-bg)]"
-                >
-                  Mark verified today
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

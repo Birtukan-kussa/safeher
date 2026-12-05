@@ -3,6 +3,9 @@ import {
   getMockAdminOverview,
   getMockAssistantReply,
   getMockCommunityPrompts,
+  getMockLessonBySlug,
+  getMockPaths,
+  getMockScenarioById,
 } from "@/lib/mock-data";
 import type {
   AdminOverview,
@@ -11,15 +14,26 @@ import type {
   AnonymousLearnerSession,
   ApiTelemetryEntry,
   AssistantReply,
+  BackendPermission,
+  BackendRole,
+  BackendUserProfile,
   CommunityEvent,
   CommunityPost,
   CommunityPrompt,
+  ContentCategoryDto,
+  FeaturedContentDto,
+  HomepageBannerDto,
   InsightsSnapshot,
   Language,
+  LearningProgressSummaryDto,
   LocalLearningProgress,
   ModerationStatus,
   PartnerInquiryRecord,
   PartnerInquiryStatus,
+  QuizAttemptDto,
+  QuizAttemptResultDto,
+  QuizSummaryDto,
+  ScenarioAttemptDto,
   SupportServiceCategory,
   SupportServiceEntry,
 } from "@/lib/types";
@@ -1087,4 +1101,339 @@ export function simGetInsightsSnapshot(): InsightsSnapshot {
     },
     normsThresholdHidden: db.normsPulseSubmissions < 10,
   };
+}
+
+// --- Users, Roles & Permissions (Admin / Users endpoints fallback) ---
+
+const SEEDED_ROLES: BackendRole[] = [
+  { id: 1, name: "Administrator", code: "ADMIN" },
+  { id: 2, name: "Community Moderator", code: "MODERATOR" },
+  { id: 3, name: "Partnership Manager", code: "PARTNERSHIP_MANAGER" },
+  { id: 4, name: "Content Editor", code: "CONTENT_EDITOR" },
+];
+
+const SEEDED_PERMISSIONS: BackendPermission[] = [
+  { id: 1, code: "users:manage", description: "View and manage staff and user status" },
+  { id: 2, code: "roles:assign", description: "Assign platform roles and permissions" },
+  { id: 3, code: "content:publish", description: "Manage categories, modules, lessons and banners" },
+  { id: 4, code: "community:moderate", description: "Approve or decline queued community posts" },
+  { id: 5, code: "partners:manage", description: "Update partner inquiry pipeline stages" },
+];
+
+const simUsersStore: BackendUserProfile[] = [
+  {
+    id: 1,
+    displayName: "Meron Tadesse",
+    email: "admin@safeher.et",
+    status: "active",
+    languageCode: "en",
+    captionsEnabled: true,
+    roles: [SEEDED_ROLES[0]],
+  },
+  {
+    id: 2,
+    displayName: "Hanna Bekele",
+    email: "moderator@safeher.et",
+    status: "active",
+    languageCode: "am",
+    captionsEnabled: true,
+    roles: [SEEDED_ROLES[1]],
+  },
+  {
+    id: 3,
+    displayName: "Dawit Kebede",
+    email: "partners@safeher.et",
+    status: "active",
+    languageCode: "om",
+    captionsEnabled: false,
+    roles: [SEEDED_ROLES[2]],
+  },
+];
+
+const simBannersStore: HomepageBannerDto[] = [
+  {
+    id: 1,
+    code: "welcome",
+    status: "published",
+    translations: [
+      {
+        languageCode: "en",
+        headline: "Learn. Recognise. Prevent.",
+        subheadline: "Short 3-minute prevention lessons with no sign-up required.",
+      },
+    ],
+  },
+];
+
+const simFeaturedStore: FeaturedContentDto[] = [
+  { id: 1, lessonId: 1, sequenceNo: 0 },
+  { id: 2, lessonId: 2, sequenceNo: 1 },
+];
+
+export function simGetUsers(): BackendUserProfile[] {
+  return [...simUsersStore];
+}
+
+export function simCreateUser(input: {
+  displayName: string;
+  email: string;
+}): BackendUserProfile {
+  const next: BackendUserProfile = {
+    id: simUsersStore.length + 1,
+    displayName: input.displayName,
+    email: input.email,
+    status: "active",
+    languageCode: "en",
+    captionsEnabled: true,
+    roles: [],
+  };
+  simUsersStore.unshift(next);
+  return next;
+}
+
+export function simUpdateUserStatus(
+  id: number,
+  status: string
+): BackendUserProfile | null {
+  const user = simUsersStore.find((u) => u.id === id);
+  if (!user) return null;
+  user.status = status;
+  return { ...user };
+}
+
+export function simGetRoles(): BackendRole[] {
+  return SEEDED_ROLES;
+}
+
+export function simGetPermissions(): BackendPermission[] {
+  return SEEDED_PERMISSIONS;
+}
+
+export function simAssignUserRole(
+  userId: number,
+  roleId: number
+): BackendUserProfile | null {
+  const user = simUsersStore.find((u) => u.id === userId);
+  const role = SEEDED_ROLES.find((r) => r.id === roleId);
+  if (!user || !role) return null;
+  const existing = user.roles ?? [];
+  if (!existing.some((r) => r.id === roleId)) {
+    user.roles = [...existing, role];
+  }
+  return { ...user };
+}
+
+export function simGetHomepageBanners(): HomepageBannerDto[] {
+  return [...simBannersStore];
+}
+
+export function simGetFeaturedContent(): FeaturedContentDto[] {
+  return [...simFeaturedStore];
+}
+
+export function simGetContentCategories(lang: Language): ContentCategoryDto[] {
+  return getMockPaths(lang).map((path, index) => ({
+    id: index + 1,
+    code: path.topic,
+    isActive: true,
+    translations: [{ languageCode: lang, name: path.title }],
+  }));
+}
+
+export function simGetLearningProgressSummary(
+  completedLessonIds: string[]
+): LearningProgressSummaryDto {
+  const paths = getMockPaths("en");
+  const totalLessonsCount = paths.reduce(
+    (sum, p) => sum + p.lessons.filter((l) => !l.comingSoon).length,
+    0
+  );
+  const completedLessonsCount = completedLessonIds.length;
+  return {
+    completedLessonsCount,
+    inProgressLessonsCount: 0,
+    totalLessonsCount,
+    completionPercent:
+      totalLessonsCount > 0
+        ? Math.round((completedLessonsCount / totalLessonsCount) * 100)
+        : 0,
+  };
+}
+
+// --- Quizzes & Attempts Fallback ---
+
+const simQuizAttempts = new Map<
+  string,
+  {
+    attempt: QuizAttemptDto;
+    quiz: QuizSummaryDto;
+    selectedAnswers: Record<number, number>;
+    result?: QuizAttemptResultDto;
+  }
+>();
+
+export function simGetQuizzes(lang: Language): QuizSummaryDto[] {
+  const paths = getMockPaths(lang);
+  return paths.slice(0, 4).map((path, idx) => {
+    const first = path.lessons[0];
+    const lesson = first ? getMockLessonBySlug(first.slug, lang) : null;
+    return {
+      id: idx + 1,
+      lessonId: idx + 1,
+      title: path.title,
+      passingScore: 70,
+      status: "published",
+      questions: lesson
+        ? [
+            {
+              id: (idx + 1) * 10 + 1,
+              sequenceNo: 1,
+              questionText: lesson.question.prompt,
+              options: lesson.question.options.map((opt, oIdx) => ({
+                id: (idx + 1) * 100 + oIdx + 1,
+                optionText: opt.text,
+              })),
+            },
+          ]
+        : [],
+    };
+  });
+}
+
+export function simGetQuizById(
+  id: number | string,
+  lang: Language
+): QuizSummaryDto | null {
+  const list = simGetQuizzes(lang);
+  return list.find((q) => String(q.id) === String(id)) ?? list[0] ?? null;
+}
+
+export function simStartQuizAttempt(
+  quizId: number | string,
+  lang: Language
+): QuizAttemptDto {
+  const quiz = simGetQuizById(quizId, lang) ?? simGetQuizzes(lang)[0];
+  const attemptId = `qa-${Date.now()}`;
+  const attempt: QuizAttemptDto = {
+    id: attemptId,
+    quizId: quiz?.id ?? quizId,
+    status: "in_progress",
+    startedAt: new Date().toISOString(),
+  };
+  if (quiz) {
+    simQuizAttempts.set(attemptId, {
+      attempt,
+      quiz,
+      selectedAnswers: {},
+    });
+  }
+  return attempt;
+}
+
+export function simSaveQuizAnswers(
+  attemptId: number | string,
+  answers: Array<{ questionId: number; selectedOptionId: number }>
+): QuizAttemptDto | null {
+  const entry = simQuizAttempts.get(String(attemptId));
+  if (!entry) return null;
+  for (const ans of answers) {
+    entry.selectedAnswers[ans.questionId] = ans.selectedOptionId;
+  }
+  return entry.attempt;
+}
+
+export function simSubmitQuizAttempt(
+  attemptId: number | string,
+  lang: Language
+): QuizAttemptResultDto | null {
+  const entry = simQuizAttempts.get(String(attemptId));
+  if (!entry) return null;
+  const paths = getMockPaths(lang);
+  const quizIdx = Number(entry.quiz.id) - 1;
+  const firstLessonSlug = paths[quizIdx]?.lessons[0]?.slug;
+  const fullLesson = firstLessonSlug
+    ? getMockLessonBySlug(firstLessonSlug, lang)
+    : null;
+  const questions = entry.quiz.questions ?? [];
+  let correctCount = 0;
+
+  questions.forEach((q) => {
+    const selectedId = entry.selectedAnswers[q.id];
+    const selectedIdx = q.options.findIndex((o) => o.id === selectedId);
+    const matchingOption =
+      selectedIdx >= 0 ? fullLesson?.question.options[selectedIdx] : null;
+    if (matchingOption?.isRecommended) {
+      correctCount += 1;
+    }
+  });
+
+  const totalQuestions = Math.max(1, questions.length);
+  const score = Math.round((correctCount / totalQuestions) * 100);
+  const result: QuizAttemptResultDto = {
+    attemptId: entry.attempt.id,
+    quizId: entry.quiz.id,
+    score,
+    passingScore: entry.quiz.passingScore,
+    passed: score >= entry.quiz.passingScore,
+    totalQuestions,
+    correctCount,
+    submittedAt: new Date().toISOString(),
+  };
+  entry.attempt.status = "submitted";
+  entry.result = result;
+  return result;
+}
+
+// --- Branching Scenario Attempts Fallback ---
+
+const simScenarioAttempts = new Map<string, ScenarioAttemptDto>();
+
+export function simStartScenarioAttempt(
+  scenarioId: string | number
+): ScenarioAttemptDto | null {
+  const scenario = getMockScenarioById(String(scenarioId));
+  if (!scenario) return null;
+  const attemptId = `sa-${Date.now()}`;
+  const attempt: ScenarioAttemptDto = {
+    id: attemptId,
+    scenarioId: scenario.id,
+    status: "in_progress",
+    currentStep: {
+      id: `${scenario.id}-step-1`,
+      sequenceNo: 1,
+      promptText: scenario.prompt,
+      isTerminal: false,
+      choices: scenario.choices.map((c, idx) => ({
+        id: c.id,
+        sequenceNo: idx + 1,
+        choiceText: c.label,
+        nextStepId: null,
+      })),
+    },
+  };
+  simScenarioAttempts.set(attemptId, attempt);
+  return attempt;
+}
+
+export function simRespondScenarioAttempt(
+  attemptId: string | number,
+  choiceId: string | number
+): ScenarioAttemptDto | null {
+  const attempt = simScenarioAttempts.get(String(attemptId));
+  if (!attempt) return null;
+  const scenario = getMockScenarioById(String(attempt.scenarioId));
+  const choice = scenario?.choices.find((c) => String(c.id) === String(choiceId));
+  if (!choice) return null;
+  simRecordScenarioAnswer();
+  const updated: ScenarioAttemptDto = {
+    ...attempt,
+    status: "completed",
+    feedback: choice.feedback,
+    outcome: choice.preventionTip,
+    currentStep: attempt.currentStep
+      ? { ...attempt.currentStep, isTerminal: true }
+      : undefined,
+  };
+  simScenarioAttempts.set(String(attemptId), updated);
+  return updated;
 }

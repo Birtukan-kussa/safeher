@@ -75,12 +75,12 @@ export function AdminLoginCard() {
             </label>
             <input
               id="admin-email"
-              name="email"
-              type="email"
+              name="identifier"
+              type="text"
               autoComplete="username"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="admin@safeher.et"
+              placeholder="admin@safeher.et or +251..."
               className="w-full rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card-muted)] px-4 py-2.5 text-sm text-[var(--sh-heading)] placeholder:text-[var(--sh-body)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
             />
           </div>

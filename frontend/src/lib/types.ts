@@ -347,3 +347,136 @@ export interface AnonymousLearnerSession {
   token: string;
   createdAt: string;
 }
+
+export interface ApiHealthStatus {
+  status: string;
+  service: string;
+}
+
+export interface ApiReadinessStatus {
+  status: string;
+  apiPrefix: string;
+  database: {
+    status: string;
+    configured: boolean;
+    connected: boolean;
+    error?: string;
+  };
+}
+
+export interface BackendRole {
+  id: number;
+  name: string;
+  code?: string;
+  description?: string;
+}
+
+export interface BackendPermission {
+  id: number;
+  code: string;
+  description?: string;
+}
+
+export interface BackendUserProfile {
+  id: number;
+  displayName: string;
+  email?: string;
+  phone?: string;
+  status: "active" | "suspended" | string;
+  languageCode?: Language;
+  captionsEnabled?: boolean;
+  roles?: BackendRole[];
+  createdAt?: string;
+}
+
+export interface HomepageBannerDto {
+  id: number;
+  code: string;
+  status: "draft" | "published" | "archived" | string;
+  translations?: Array<{
+    languageCode: string;
+    headline: string;
+    subheadline?: string;
+  }>;
+}
+
+export interface FeaturedContentDto {
+  id: number;
+  lessonId: number;
+  sequenceNo: number;
+}
+
+export interface ContentCategoryDto {
+  id: number;
+  code: string;
+  isActive: boolean;
+  translations?: Array<{ languageCode: string; name: string }>;
+}
+
+export interface QuizOptionDto {
+  id: number;
+  optionText: string;
+}
+
+export interface QuizQuestionDto {
+  id: number;
+  sequenceNo: number;
+  questionText: string;
+  options: QuizOptionDto[];
+}
+
+export interface QuizSummaryDto {
+  id: number | string;
+  lessonId?: number | string;
+  title: string;
+  passingScore: number;
+  status?: string;
+  questions?: QuizQuestionDto[];
+}
+
+export interface QuizAttemptDto {
+  id: number | string;
+  quizId: number | string;
+  status: "in_progress" | "submitted" | string;
+  startedAt?: string;
+}
+
+export interface QuizAttemptResultDto {
+  attemptId: number | string;
+  quizId: number | string;
+  score: number;
+  passingScore: number;
+  passed: boolean;
+  totalQuestions: number;
+  correctCount: number;
+  submittedAt?: string;
+}
+
+export interface ScenarioStepDto {
+  id: number | string;
+  sequenceNo: number;
+  promptText: string;
+  isTerminal?: boolean;
+  choices: Array<{
+    id: number | string;
+    sequenceNo: number;
+    choiceText: string;
+    nextStepId?: number | string | null;
+  }>;
+}
+
+export interface ScenarioAttemptDto {
+  id: number | string;
+  scenarioId: number | string;
+  status: "in_progress" | "completed" | "abandoned" | string;
+  currentStep?: ScenarioStepDto;
+  outcome?: string;
+  feedback?: string;
+}
+
+export interface LearningProgressSummaryDto {
+  completedLessonsCount: number;
+  inProgressLessonsCount: number;
+  totalLessonsCount: number;
+  completionPercent: number;
+}
