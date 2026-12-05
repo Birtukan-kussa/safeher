@@ -23,7 +23,7 @@ function NavIcon({
   name,
   active,
 }: {
-  name: "home" | "learn" | "practice" | "ask" | "more";
+  name: "home" | "learn" | "practice" | "community" | "ask" | "more";
   active: boolean;
 }) {
   const common = "h-5 w-5";
@@ -45,6 +45,12 @@ function NavIcon({
       return (
         <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+      );
+    case "community":
+      return (
+        <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19m16 0v-1.5a3 3 0 0 0-2.2-2.9M14.5 7.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm4.5 1a2.5 2.5 0 1 1-5 0" />
         </svg>
       );
     case "ask":
@@ -96,6 +102,7 @@ export function MobileBottomNav() {
     { href: "/", label: t.nav.home, icon: "home" as const },
     { href: "/learn", label: t.nav.learn, icon: "learn" as const },
     { href: "/practice", label: t.nav.practice, icon: "practice" as const },
+    { href: "/community", label: t.nav.community, icon: "community" as const },
     { href: "/assistant", label: t.nav.ask, icon: "ask" as const },
   ];
 
@@ -104,7 +111,6 @@ export function MobileBottomNav() {
     { href: "/challenges", label: t.nav.challenges },
     { href: "/myth-or-fact", label: t.nav.mythOrFact },
     { href: "/norms-pulse", label: t.nav.normsPulse },
-    { href: "/community", label: t.nav.community },
     { href: "/directory", label: t.nav.directory },
     { href: "/partners", label: t.nav.partners },
     { href: "/ussd", label: t.nav.ussd },
@@ -196,7 +202,7 @@ export function MobileBottomNav() {
           aria-label="Mobile navigation"
           className="pointer-events-auto mx-auto max-w-md rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)]/95 px-1.5 py-1.5 shadow-lg backdrop-blur-md"
         >
-          <ul className="grid grid-cols-5 items-stretch gap-1">
+          <ul className="grid grid-cols-6 items-stretch gap-1">
             {primaryItems.map((item) => {
               const active = isActivePath(pathname, item.href);
               return (

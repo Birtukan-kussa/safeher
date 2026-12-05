@@ -66,6 +66,7 @@ export function SiteHeader() {
     { href: "/", label: t.nav.home },
     { href: "/learn", label: t.nav.learn },
     { href: "/practice", label: t.nav.practice },
+    { href: "/community", label: t.nav.community },
     { href: "/challenges", label: t.nav.challenges },
     { href: "/assistant", label: t.nav.ask },
   ];
@@ -74,7 +75,6 @@ export function SiteHeader() {
     { href: "/insights", label: t.nav.insights },
     { href: "/myth-or-fact", label: t.nav.mythOrFact },
     { href: "/norms-pulse", label: t.nav.normsPulse },
-    { href: "/community", label: t.nav.community },
     { href: "/directory", label: t.nav.directory },
     { href: "/partners", label: t.nav.partners },
     { href: "/ussd", label: t.nav.ussd },
