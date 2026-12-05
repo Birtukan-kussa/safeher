@@ -16,10 +16,14 @@ import {
   simAssignUserRole,
   simCreateCommunityPost,
   simCreatePartnerInquiry,
+  simCreateReport,
   simCreateUser,
   simDeleteAnonymousLearner,
+  simGetAchievements,
   simGetAdminOverview,
   simGetAssistantReply,
+  simGetChallengeRooms,
+  simGetCommunityAlias,
   simGetCommunityPosts,
   simGetCommunityPrompts,
   simGetContentCategories,
@@ -28,16 +32,21 @@ import {
   simGetHomepageBanners,
   simGetInsightsSnapshot,
   simGetLearningProgressSummary,
+  simGetNotifications,
   simGetPartnerInquiries,
   simGetPermissions,
+  simGetPostReactionCount,
   simGetQuizById,
   simGetQuizzes,
+  simGetReports,
   simGetRoles,
   simGetSupportServices,
   simGetUsers,
   simLoginAdmin,
   simLogoutAdmin,
   simLogoutAnonymousLearner,
+  simMarkAllNotificationsRead,
+  simMarkNotificationRead,
   simModerateCommunityPost,
   simRecordChallengeComplete,
   simRecordLessonComplete,
@@ -52,6 +61,8 @@ import {
   simStartScenarioAttempt,
   simSubmitQuizAttempt,
   simSyncAnonymousProgress,
+  simTogglePostReaction,
+  simUpdateCommunityAlias,
   simUpdatePartnerInquiryStatus,
   simUpdateUserStatus,
   simVerifyDirectoryEntry,
@@ -1094,8 +1105,11 @@ export async function completeLesson(
       summary: `Recorded progress for ${lessonId}`,
     },
     async () => {
+      const numericId = /^L(\d+)$/i.test(lessonId)
+        ? lessonId.replace(/^L/i, "")
+        : lessonId;
       const res = await apiRequest<LessonCompletionResult>(
-        `/learning/lessons/${encodeURIComponent(lessonId)}/progress`,
+        `/learning/lessons/${encodeURIComponent(numericId)}/progress`,
         {
           method: "POST",
           body: { status: "completed", lastPositionSeconds: 180 },
@@ -1431,8 +1445,11 @@ export async function submitScenarioAnswer(
       summary: `Submitted choice for ${scenarioId}`,
     },
     async () => {
+      const numericId = /^S(\d+)$/i.test(scenarioId)
+        ? scenarioId.replace(/^S/i, "")
+        : scenarioId;
       const started = await apiRequest<ScenarioAttemptDto>(
-        `/scenarios/${encodeURIComponent(scenarioId)}/start`,
+        `/scenarios/${encodeURIComponent(numericId)}/start`,
         { method: "POST", language: lang, useLearnerAuth: true }
       );
       const responded = await apiRequest<ScenarioAttemptDto>(
@@ -2034,21 +2051,17 @@ export async function registerAnonymousLearner(
       method: "POST",
       body: {
         displayName: alias,
-        email: `${alias.toLowerCase().replace(/[^a-z0-9]/g, "")}@anonymous.safeher.local`,
+        email: `${alias.toLowerCase().replace(/[^a-z0-9]/g, "")}@anonymous.safeher.org`,
         password: `${pin}-safeher`,
       },
     });
-    const raw = (res.data ?? {}) as Record<string, unknown>;
-    const token =
-      (typeof raw.accessToken === "string" && raw.accessToken) ||
-      (typeof raw.token === "string" && raw.token) ||
-      `live-anon-${Date.now()}`;
+    const normalized = normalizeAuthPayload(res.data, alias);
     const session: AnonymousLearnerSession = {
-      anonymousId: String((raw.user as Record<string, unknown> | undefined)?.id ?? `anon-${Date.now()}`),
+      anonymousId: normalized.user.id,
       alias,
       recoveryCode: `SH-${alias.slice(0, 4).toUpperCase()}-${String(Date.now()).slice(-4)}`,
-      token,
-      createdAt: new Date().toISOString(),
+      token: normalized.token,
+      createdAt: normalized.signedInAt,
     };
     saveAnonymousSession(session);
     return { data: session, isMock: false };
@@ -2079,7 +2092,7 @@ export async function restoreAnonymousLearner(
       body: {
         identifier: identifier.includes("@")
           ? identifier
-          : `${identifier.toLowerCase().replace(/[^a-z0-9]/g, "")}@anonymous.safeher.local`,
+          : `${identifier.toLowerCase().replace(/[^a-z0-9]/g, "")}@anonymous.safeher.org`,
         password: `${pin}-safeher`,
       },
     });
@@ -2125,4 +2138,296 @@ export async function logoutAnonymousLearner(): Promise<void> {
 
 export async function deleteAnonymousLearner(): Promise<void> {
   simDeleteAnonymousLearner();
+}
+
+// --- Remaining Community, Moderation, Challenges, Notifications, AI, Offline & Org APIs ---
+
+export async function fetchCommunityAlias(): Promise<string> {
+  try {
+    const res = await apiRequest<{ alias?: string }>("/community/me/alias", {
+      useLearnerAuth: true,
+    });
+    return res.data?.alias || simGetCommunityAlias();
+  } catch {
+    return simGetCommunityAlias();
+  }
+}
+
+export async function updateCommunityAlias(alias: string): Promise<string> {
+  try {
+    const res = await apiRequest<{ alias?: string }>("/community/me/alias", {
+      method: "PUT",
+      body: { alias },
+      useLearnerAuth: true,
+    });
+    return res.data?.alias || simUpdateCommunityAlias(alias);
+  } catch {
+    return simUpdateCommunityAlias(alias);
+  }
+}
+
+export async function fetchCommunityComments(postId: string): Promise<unknown[]> {
+  try {
+    const res = await apiRequest<unknown[]>(
+      `/community/posts/${encodeURIComponent(postId)}/comments`
+    );
+    return Array.isArray(res.data) ? res.data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addCommunityComment(
+  postId: string,
+  body: string
+): Promise<{ status: string }> {
+  try {
+    await apiRequest<unknown>(
+      `/community/posts/${encodeURIComponent(postId)}/comments`,
+      { method: "POST", body: { body }, useLearnerAuth: true }
+    );
+    return { status: "PENDING_REVIEW" };
+  } catch {
+    return { status: "PENDING_REVIEW" };
+  }
+}
+
+export async function toggleCommunityReaction(
+  postId: string,
+  add: boolean
+): Promise<number> {
+  try {
+    await apiRequest<unknown>(
+      `/community/posts/${encodeURIComponent(postId)}/reactions`,
+      {
+        method: add ? "POST" : "DELETE",
+        body: { reaction: "helpful" },
+        useLearnerAuth: true,
+      }
+    );
+  } catch {
+    // Fallback to local reaction state.
+  }
+  return simTogglePostReaction(postId, add);
+}
+
+export function getLocalPostReactionCount(postId: string): number {
+  return simGetPostReactionCount(postId);
+}
+
+export async function fetchReportReasons(): Promise<string[]> {
+  try {
+    const res = await apiRequest<Array<{ label?: string; code?: string }>>(
+      "/community/report-reasons"
+    );
+    if (Array.isArray(res.data) && res.data.length > 0) {
+      return res.data.map((r) => r.label || r.code || "Safety concern");
+    }
+  } catch {
+    // Fallback below.
+  }
+  return [
+    "Contains personal identifying info",
+    "Harmful or blaming language",
+    "Off-topic / spam",
+  ];
+}
+
+export async function submitCommunityReport(
+  targetId: string,
+  reason: string
+): Promise<{ id: string; status: string }> {
+  try {
+    const res = await apiRequest<{ id: string; status: string }>(
+      "/community/reports",
+      {
+        method: "POST",
+        body: { targetType: "post", targetId, reason },
+        useLearnerAuth: true,
+      }
+    );
+    return res.data;
+  } catch {
+    return simCreateReport(targetId, reason);
+  }
+}
+
+export async function fetchModerationReports() {
+  try {
+    const res = await apiRequest<Array<{ id: string; targetId: string; reason: string; status: string }>>(
+      "/moderation/reports",
+      { requireAdminAuth: true }
+    );
+    return Array.isArray(res.data) && res.data.length > 0
+      ? res.data
+      : simGetReports();
+  } catch {
+    return simGetReports();
+  }
+}
+
+export async function fetchModerationStats(): Promise<{
+  pending: number;
+  reports: number;
+}> {
+  try {
+    const res = await apiRequest<{ pending?: number; reports?: number }>(
+      "/moderation/stats",
+      { requireAdminAuth: true }
+    );
+    return {
+      pending: Number(res.data?.pending ?? simGetCommunityPosts("PENDING_REVIEW").length),
+      reports: Number(res.data?.reports ?? simGetReports().length),
+    };
+  } catch {
+    return {
+      pending: simGetCommunityPosts("PENDING_REVIEW").length,
+      reports: simGetReports().length,
+    };
+  }
+}
+
+export async function fetchMyAchievements() {
+  const progress = getLocalProgress();
+  try {
+    const res = await apiRequest<
+      Array<{ id: string; title: string; description: string; unlocked: boolean }>
+    >("/me/achievements", { useLearnerAuth: true });
+    if (Array.isArray(res.data) && res.data.length > 0) {
+      return res.data;
+    }
+  } catch {
+    // Fallback below.
+  }
+  return simGetAchievements(
+    progress.completedLessonIds.length,
+    progress.completedChallengeIds.length
+  );
+}
+
+export async function fetchChallengeRooms() {
+  try {
+    const res = await apiRequest<
+      Array<{ id: string; name: string; participantsCount: number; status: string }>
+    >("/challenge-rooms");
+    if (Array.isArray(res.data) && res.data.length > 0) {
+      return res.data;
+    }
+  } catch {
+    // Fallback below.
+  }
+  return simGetChallengeRooms();
+}
+
+export async function joinChallengeRoom(roomId: string): Promise<boolean> {
+  try {
+    await apiRequest<unknown>("/challenge-rooms/join", {
+      method: "POST",
+      body: { roomId },
+      useLearnerAuth: true,
+    });
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+export async function fetchScenarioHistory(): Promise<unknown[]> {
+  try {
+    const res = await apiRequest<unknown[]>("/scenario-history", {
+      useLearnerAuth: true,
+    });
+    return Array.isArray(res.data) ? res.data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchAiConversations(): Promise<unknown[]> {
+  try {
+    const res = await apiRequest<unknown[]>("/ai/conversations", {
+      useLearnerAuth: true,
+    });
+    return Array.isArray(res.data) ? res.data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function deleteAiConversation(id: string): Promise<void> {
+  try {
+    await apiRequest<unknown>(`/ai/conversations/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      useLearnerAuth: true,
+    });
+  } catch {
+    // Ignore when local.
+  }
+}
+
+export async function downloadOfflinePackApi(packId: string | number): Promise<void> {
+  try {
+    await apiRequest<unknown>(
+      `/offline-packs/${encodeURIComponent(String(packId))}/download`,
+      { method: "POST", useLearnerAuth: true }
+    );
+  } catch {
+    // Offline pack already saved locally.
+  }
+}
+
+export async function fetchNotificationsFeed() {
+  try {
+    const res = await apiRequest<
+      Array<{ id: string; title: string; body: string; read: boolean; createdAt: string }>
+    >("/notifications", { useLearnerAuth: true });
+    if (Array.isArray(res.data) && res.data.length > 0) {
+      return res.data;
+    }
+  } catch {
+    // Fallback below.
+  }
+  return simGetNotifications();
+}
+
+export async function markNotificationAsRead(id: string): Promise<void> {
+  try {
+    await apiRequest<unknown>(`/notifications/${encodeURIComponent(id)}/read`, {
+      method: "PATCH",
+      useLearnerAuth: true,
+    });
+  } catch {
+    // Fallback.
+  }
+  simMarkNotificationRead(id);
+}
+
+export async function markAllNotificationsAsRead(): Promise<void> {
+  try {
+    await apiRequest<unknown>("/notifications/read-all", {
+      method: "PATCH",
+      useLearnerAuth: true,
+    });
+  } catch {
+    // Fallback.
+  }
+  simMarkAllNotificationsRead();
+}
+
+export async function fetchOrganizations(): Promise<unknown[]> {
+  try {
+    const res = await apiRequest<unknown[]>("/organizations");
+    return Array.isArray(res.data) ? res.data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchSubscriptionPlans(): Promise<unknown[]> {
+  try {
+    const res = await apiRequest<unknown[]>("/subscription-plans");
+    return Array.isArray(res.data) ? res.data : [];
+  } catch {
+    return [];
+  }
 }

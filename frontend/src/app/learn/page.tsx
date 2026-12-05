@@ -16,6 +16,7 @@ import {
   saveLessonOffline,
   subscribeOfflineLessons,
 } from "@/lib/offline-lessons";
+import { downloadOfflinePackApi } from "@/lib/api-client";
 import type { LearningPath, Lesson, TopicId } from "@/lib/types";
 
 const TOPIC_OPTIONS: Array<"all" | TopicId> = [
@@ -94,6 +95,7 @@ export default function LearnPage() {
 
   const handleDownloadPack = () => {
     saveAllLessonsOffline(fullLessonsList);
+    void downloadOfflinePackApi(1);
     downloadOfflineLessonsHtml(
       fullLessonsList,
       `safeher-offline-lessons-${language}.html`

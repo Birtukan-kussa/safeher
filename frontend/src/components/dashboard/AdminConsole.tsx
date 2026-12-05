@@ -10,10 +10,13 @@ import {
   fetchApiHealth,
   fetchApiReadiness,
   fetchHomepageBanners,
+  fetchModerationReports,
+  fetchNotificationsFeed,
   fetchRoles,
   fetchSupportServices,
   fetchUsers,
   logoutAdmin,
+  markAllNotificationsAsRead,
   moderateCommunityPost,
   updatePartnerInquiryStatus,
   updateUserStatus,
@@ -56,6 +59,12 @@ export function AdminConsole({ session }: AdminConsoleProps) {
   const [banners, setBanners] = useState<HomepageBannerDto[]>([]);
   const [health, setHealth] = useState<ApiHealthStatus | null>(null);
   const [readiness, setReadiness] = useState<ApiReadinessStatus | null>(null);
+  const [notifications, setNotifications] = useState<
+    Array<{ id: string; title: string; body: string; read: boolean; createdAt: string }>
+  >([]);
+  const [reports, setReports] = useState<
+    Array<{ id: string; targetId: string; reason: string; status: string }>
+  >([]);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
@@ -69,6 +78,8 @@ export function AdminConsole({ session }: AdminConsoleProps) {
       bannerRes,
       healthRes,
       readyRes,
+      notifRes,
+      reportRes,
     ] = await Promise.all([
       fetchAdminOverview(),
       fetchAdminModerationQueue(),
@@ -79,6 +90,8 @@ export function AdminConsole({ session }: AdminConsoleProps) {
       fetchHomepageBanners(language),
       fetchApiHealth(),
       fetchApiReadiness(),
+      fetchNotificationsFeed(),
+      fetchModerationReports(),
     ]);
     setOverview(ovRes.data);
     setPosts(postRes.data);
@@ -89,6 +102,8 @@ export function AdminConsole({ session }: AdminConsoleProps) {
     setBanners(bannerRes.data);
     setHealth(healthRes.data);
     setReadiness(readyRes.data);
+    setNotifications(notifRes);
+    setReports(reportRes);
   }, [language]);
 
   useEffect(() => {
@@ -103,6 +118,8 @@ export function AdminConsole({ session }: AdminConsoleProps) {
       fetchHomepageBanners(language),
       fetchApiHealth(),
       fetchApiReadiness(),
+      fetchNotificationsFeed(),
+      fetchModerationReports(),
     ]).then(
       ([
         ovRes,
@@ -114,6 +131,8 @@ export function AdminConsole({ session }: AdminConsoleProps) {
         bannerRes,
         healthRes,
         readyRes,
+        notifRes,
+        reportRes,
       ]) => {
         if (cancelled) {
           return;
@@ -127,6 +146,8 @@ export function AdminConsole({ session }: AdminConsoleProps) {
         setBanners(bannerRes.data);
         setHealth(healthRes.data);
         setReadiness(readyRes.data);
+        setNotifications(notifRes);
+        setReports(reportRes);
       }
     );
     return () => {
@@ -511,6 +532,70 @@ export function AdminConsole({ session }: AdminConsoleProps) {
               </div>
             ))}
           </div>
+        </section>
+      </div>
+
+      {/* Staff Notifications & Community Reports */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="space-y-3 rounded-[24px] border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-[var(--sh-heading)]">
+              Staff Notifications ({notifications.filter((n) => !n.read).length} unread)
+            </h2>
+            <button
+              type="button"
+              onClick={async () => {
+                await markAllNotificationsAsRead();
+                await loadAll();
+              }}
+              className="rounded-full border border-[var(--sh-border)] bg-[var(--sh-secondary-bg)] px-3 py-1 text-xs font-semibold text-[var(--sh-heading)] hover:bg-[var(--sh-lavender-bg)]"
+            >
+              Mark all read
+            </button>
+          </div>
+          <div className="space-y-2.5">
+            {notifications.map((n) => (
+              <div
+                key={n.id}
+                className={`rounded-xl border border-[var(--sh-border)] p-3 text-xs ${
+                  n.read
+                    ? "bg-[var(--sh-card-muted)] text-[var(--sh-body)]"
+                    : "bg-[var(--sh-lavender-bg)] text-[var(--sh-lavender-text)]"
+                }`}
+              >
+                <p className="font-bold">{n.title}</p>
+                <p className="mt-0.5">{n.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-3 rounded-[24px] border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
+          <h2 className="text-lg font-bold text-[var(--sh-heading)]">
+            Community Safety Reports ({reports.length})
+          </h2>
+          {reports.length === 0 ? (
+            <p className="rounded-xl border border-[var(--sh-border)] bg-[var(--sh-sage-bg)] p-4 text-xs font-medium text-[var(--sh-sage-text)]">
+              No active flagged post reports right now.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {reports.map((rep) => (
+                <div
+                  key={rep.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--sh-border)] bg-[var(--sh-blush-bg)] p-3 text-xs text-[var(--sh-blush-text)]"
+                >
+                  <div>
+                    <p className="font-bold">Target: {rep.targetId}</p>
+                    <p>{rep.reason}</p>
+                  </div>
+                  <span className="rounded-full bg-white/70 px-2.5 py-0.5 font-semibold dark:bg-black/20">
+                    {rep.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>

@@ -1437,3 +1437,122 @@ export function simRespondScenarioAttempt(
   simScenarioAttempts.set(String(attemptId), updated);
   return updated;
 }
+
+// --- Reactions, Reports, Challenge Rooms, Achievements, Notifications ---
+
+export interface SimNotification {
+  id: string;
+  title: string;
+  body: string;
+  read: boolean;
+  createdAt: string;
+}
+
+const simNotifications: SimNotification[] = [
+  {
+    id: "notif-1",
+    title: "Moderation queue active",
+    body: "New community reflections are held for human review before appearing publicly.",
+    read: false,
+    createdAt: "2026-12-05T10:00:00.000Z",
+  },
+  {
+    id: "notif-2",
+    title: "Offline Lesson Pack ready",
+    body: "All 12 micro-lessons (including L12 Know your rights) can be saved for offline access.",
+    read: false,
+    createdAt: "2026-12-05T12:00:00.000Z",
+  },
+];
+
+const simPostReactions = new Map<string, number>();
+const simReports: Array<{ id: string; targetId: string; reason: string; status: string }> = [];
+let simCommunityAlias = "Gentle-Acacia-204";
+
+export function simGetCommunityAlias(): string {
+  return simCommunityAlias;
+}
+
+export function simUpdateCommunityAlias(alias: string): string {
+  simCommunityAlias = alias.trim() || simCommunityAlias;
+  return simCommunityAlias;
+}
+
+export function simTogglePostReaction(postId: string, add: boolean): number {
+  const curr = simPostReactions.get(postId) ?? 1;
+  const next = Math.max(0, curr + (add ? 1 : -1));
+  simPostReactions.set(postId, next);
+  return next;
+}
+
+export function simGetPostReactionCount(postId: string): number {
+  return simPostReactions.get(postId) ?? 1;
+}
+
+export function simCreateReport(targetId: string, reason: string) {
+  const entry = {
+    id: `rep-${Date.now()}`,
+    targetId,
+    reason,
+    status: "PENDING",
+  };
+  simReports.unshift(entry);
+  return entry;
+}
+
+export function simGetReports() {
+  return [...simReports];
+}
+
+export function simGetAchievements(completedLessonsCount: number, completedChallengesCount: number) {
+  return [
+    {
+      id: "ach-first-lesson",
+      title: "First 3-Minute Lesson",
+      description: "Complete your first SafeHer prevention lesson.",
+      unlocked: completedLessonsCount >= 1,
+    },
+    {
+      id: "ach-three-lessons",
+      title: "Learning Path Explorer",
+      description: "Complete 3 prevention lessons across any path.",
+      unlocked: completedLessonsCount >= 3,
+    },
+    {
+      id: "ach-daily-action",
+      title: "Bystander Ally",
+      description: "Complete today's daily prevention challenge.",
+      unlocked: completedChallengesCount >= 1,
+    },
+  ];
+}
+
+export function simGetChallengeRooms() {
+  return [
+    {
+      id: "room-campus-ally",
+      name: "Campus Respect Circle",
+      participantsCount: 18,
+      status: "active",
+    },
+    {
+      id: "room-digital-care",
+      name: "Digital Safety Check-In",
+      participantsCount: 12,
+      status: "active",
+    },
+  ];
+}
+
+export function simGetNotifications(): SimNotification[] {
+  return simNotifications.map((n) => ({ ...n }));
+}
+
+export function simMarkNotificationRead(id: string): void {
+  const item = simNotifications.find((n) => n.id === id);
+  if (item) item.read = true;
+}
+
+export function simMarkAllNotificationsRead(): void {
+  for (const item of simNotifications) item.read = true;
+}
