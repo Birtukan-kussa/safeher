@@ -48,11 +48,11 @@ export default function LessonDetailPage({
 
   if (!lesson) {
     return (
-      <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-6">
-        <p className="text-sm text-stone-700">{t.learn.lessonNotFound}</p>
+      <div className="space-y-4 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)] p-6">
+        <p className="text-sm text-[var(--sh-body)]">{t.learn.lessonNotFound}</p>
         <Link
           href="/learn"
-          className="inline-flex items-center rounded-xl bg-teal-800 px-4 py-2 text-sm font-medium text-white hover:bg-teal-900"
+          className="inline-flex items-center rounded-full bg-[var(--sh-primary)] px-4 py-2 text-sm font-medium text-[var(--sh-button-text)] hover:bg-[var(--sh-primary-hover)]"
         >
           {t.learn.backToLearn}
         </Link>
@@ -74,62 +74,65 @@ export default function LessonDetailPage({
   };
 
   return (
-    <article className="mx-auto max-w-2xl space-y-6">
-      <div className="space-y-2">
+    <article className="mx-auto max-w-3xl space-y-6">
+      <div className="space-y-2.5">
         <Link
           href="/learn"
-          className="inline-flex items-center text-xs font-semibold text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+          className="inline-flex items-center text-xs font-semibold text-[var(--sh-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
         >
           ← {t.learn.backToLearn}
         </Link>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-full bg-teal-50 px-2.5 py-0.5 font-medium text-teal-900">
+          <span className="rounded-full bg-[var(--sh-lavender-bg)] px-2.5 py-0.5 font-medium text-[var(--sh-lavender-text)]">
             {lesson.topicLabel}
           </span>
-          <span className="font-medium text-stone-600">
+          <span className="font-medium text-[var(--sh-body)]">
             {lesson.durationMinutes} {t.minutesUnit}
           </span>
           {completed ? (
-            <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-900">
+            <span className="rounded-full bg-[var(--sh-sage-bg)] px-2.5 py-0.5 font-semibold text-[var(--sh-sage-text)]">
               ✓ {t.learn.completedLabel}
             </span>
           ) : null}
         </div>
 
-        <h1 className="text-2xl font-bold text-stone-900">{lesson.title}</h1>
+        <h1 className="text-2xl font-bold text-[var(--sh-heading)] sm:text-3xl">
+          {lesson.title}
+        </h1>
       </div>
 
-      {/* Short Concept */}
-      <section className="space-y-2 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-teal-800">
+      <section className="space-y-2 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--sh-primary)]">
           {t.learn.conceptHeading}
         </h2>
-        <p className="text-sm leading-relaxed text-stone-800 sm:text-base">
+        <p className="text-sm leading-relaxed text-[var(--sh-heading)] sm:text-base">
           {lesson.concept}
         </p>
       </section>
 
-      {/* Realistic Example */}
-      <section className="space-y-2 rounded-2xl border border-teal-200/80 bg-teal-50/60 p-5">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-teal-900">
+      <section className="space-y-2 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-lavender-bg)] p-5 sm:p-6">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--sh-lavender-text)]">
           {t.learn.exampleHeading}
         </h2>
-        <p className="text-sm leading-relaxed text-stone-800">
+        <p className="text-sm leading-relaxed text-[var(--sh-lavender-text)] sm:text-base">
           {lesson.example}
         </p>
       </section>
 
-      {/* Multiple-choice question + supportive feedback */}
-      <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-700">
+      <section className="space-y-4 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--sh-body)]">
           {t.learn.questionHeading}
         </h2>
-        <p className="text-base font-semibold text-stone-900">
+        <p className="text-base font-semibold text-[var(--sh-heading)]">
           {lesson.question.prompt}
         </p>
 
-        <div className="space-y-2.5" role="radiogroup" aria-label={lesson.question.prompt}>
+        <div
+          className="space-y-2.5"
+          role="radiogroup"
+          aria-label={lesson.question.prompt}
+        >
           {lesson.question.options.map((option) => {
             const isSelected = selectedOptionId === option.id;
             return (
@@ -139,10 +142,10 @@ export default function LessonDetailPage({
                 role="radio"
                 aria-checked={isSelected}
                 onClick={() => setSelectedOptionId(option.id)}
-                className={`w-full rounded-xl border p-3.5 text-left text-sm leading-relaxed transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 ${
+                className={`w-full rounded-xl border p-3.5 text-left text-sm leading-relaxed transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)] ${
                   isSelected
-                    ? "border-teal-800 bg-teal-50 font-medium text-stone-900"
-                    : "border-stone-200 bg-white text-stone-800 hover:bg-stone-50"
+                    ? "border-[var(--sh-primary)] bg-[var(--sh-lavender-bg)] font-medium text-[var(--sh-lavender-text)]"
+                    : "border-[var(--sh-border)] bg-[var(--sh-card)] text-[var(--sh-heading)] hover:bg-[var(--sh-secondary-bg)]"
                 }`}
               >
                 {option.text}
@@ -155,30 +158,27 @@ export default function LessonDetailPage({
           <div
             role="status"
             aria-live="polite"
-            className={`space-y-1 rounded-xl border p-4 ${
+            className={`space-y-1 rounded-xl border border-[var(--sh-border)] p-4 ${
               selectedOption.isRecommended
-                ? "border-emerald-300 bg-emerald-50/80"
-                : "border-amber-300 bg-amber-50/80"
+                ? "bg-[var(--sh-sage-bg)] text-[var(--sh-sage-text)]"
+                : "bg-[var(--sh-blush-bg)] text-[var(--sh-blush-text)]"
             }`}
           >
-            <p className="text-xs font-semibold uppercase tracking-wide text-stone-800">
+            <p className="text-xs font-semibold uppercase tracking-wide">
               {t.learn.feedbackHeading}
             </p>
-            <p className="text-sm leading-relaxed text-stone-900">
-              {selectedOption.feedback}
-            </p>
+            <p className="text-sm leading-relaxed">{selectedOption.feedback}</p>
           </div>
         ) : null}
       </section>
 
-      {/* Completion button */}
-      <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+      <section className="space-y-3 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             disabled={completing || completed}
             onClick={handleComplete}
-            className="rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-900 disabled:bg-emerald-800 disabled:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+            className="rounded-full bg-[var(--sh-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--sh-button-text)] transition-colors hover:bg-[var(--sh-primary-hover)] disabled:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
           >
             {completed
               ? `✓ ${t.learn.completedLabel}`
@@ -188,7 +188,7 @@ export default function LessonDetailPage({
           {lesson.nextLessonSlug ? (
             <Link
               href={`/learn/${encodeURIComponent(lesson.nextLessonSlug)}`}
-              className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+              className="rounded-full border border-[var(--sh-border)] bg-[var(--sh-secondary-bg)] px-5 py-2.5 text-sm font-medium text-[var(--sh-heading)] hover:bg-[var(--sh-lavender-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
             >
               {t.learn.nextLessonButton} →
             </Link>
@@ -196,7 +196,7 @@ export default function LessonDetailPage({
         </div>
 
         {completed ? (
-          <p role="status" className="text-sm text-emerald-900">
+          <p role="status" className="text-sm font-medium text-[var(--sh-sage-text)]">
             {t.learn.completedMessage}
           </p>
         ) : null}

@@ -7,7 +7,7 @@ import type { AssistantReply } from "@/lib/types";
 import { assistantMessageSchema } from "@/lib/validation";
 
 export function AssistantPanel() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [reply, setReply] = useState<AssistantReply | null>(null);
@@ -37,21 +37,13 @@ export function AssistantPanel() {
   };
 
   return (
-    <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold text-stone-900">Ask SafeHer</h2>
-        <p className="text-sm text-stone-600">
-          Answers come only from reviewed prevention and education knowledge
-          sources. Raw chat content is not stored by default.
-        </p>
-      </div>
-
+    <section className="space-y-4 rounded-[28px] border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
       <form onSubmit={handleSubmit} className="space-y-3">
         <label
           htmlFor="assistant-question"
-          className="block text-sm font-medium text-stone-800"
+          className="block text-sm font-semibold text-[var(--sh-heading)]"
         >
-          Ask a general prevention or awareness question
+          {t.pages.assistantLabel}
         </label>
         <textarea
           id="assistant-question"
@@ -59,22 +51,22 @@ export function AssistantPanel() {
           rows={3}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Example: How can bystanders support someone safely without escalating harm?"
-          className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+          placeholder={t.pages.assistantPlaceholder}
+          className="w-full rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card-muted)] px-4 py-3 text-sm text-[var(--sh-heading)] placeholder:text-[var(--sh-body)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
         />
         <button
           type="submit"
           disabled={loading}
-          className="rounded-xl bg-teal-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-teal-900 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+          className="rounded-full bg-[var(--sh-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--sh-button-text)] transition-colors hover:bg-[var(--sh-primary-hover)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
         >
-          {loading ? "Checking reviewed sources..." : "Send question"}
+          {loading ? t.pages.assistantSending : t.pages.assistantSend}
         </button>
       </form>
 
       {error ? (
         <p
           role="alert"
-          className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+          className="rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-blush-bg)] p-3 text-sm text-[var(--sh-blush-text)]"
         >
           {error}
         </p>
@@ -83,17 +75,18 @@ export function AssistantPanel() {
       {reply ? (
         <div
           role="status"
-          className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-800"
+          className="space-y-2 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-secondary-bg)] p-4 text-sm text-[var(--sh-heading)]"
         >
           {reply.isFallback ? (
-            <span className="inline-block rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-950">
-              Safe fallback response
+            <span className="inline-block rounded-full bg-[var(--sh-blush-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sh-blush-text)]">
+              {t.pages.assistantFallbackBadge}
             </span>
           ) : null}
           <p className="leading-relaxed">{reply.answer}</p>
           {reply.sources.length > 0 ? (
-            <p className="text-xs text-stone-600">
-              Source: {reply.sources.map((src) => src.title).join(", ")}
+            <p className="text-xs text-[var(--sh-body)]">
+              {t.pages.assistantSourceLabel}:{" "}
+              {reply.sources.map((src) => src.title).join(", ")}
             </p>
           ) : null}
         </div>

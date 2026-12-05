@@ -1,4 +1,4 @@
-export const SUPPORTED_LANGUAGES = ["en", "am", "om"] as const;
+export const SUPPORTED_LANGUAGES = ["en", "am", "om", "ti"] as const;
 
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 
@@ -174,6 +174,15 @@ export interface AdminOverview {
   }>;
 }
 
+export interface FeaturedVideo {
+  id: string;
+  title: string;
+  summary: string;
+  durationMinutes: number;
+  captionsLabel: string;
+  keyTakeaway: string;
+}
+
 export interface ImpactSnapshot {
   isDemoData: boolean;
   learnersReached: number;
@@ -185,6 +194,7 @@ export interface HomeData {
   featuredLesson: LessonSummary;
   dailyChallenge: Challenge;
   featuredScenario: ScenarioSummary;
+  featuredVideo: FeaturedVideo;
   impactSnapshot: ImpactSnapshot;
 }
 
