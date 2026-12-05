@@ -1,50 +1,38 @@
 "use client";
 
-import { useState } from "react";
 import {
-  DEFAULT_LANGUAGE,
   LANGUAGE_LABELS,
+  LANGUAGE_SHORT_LABELS,
   SUPPORTED_LANGUAGES,
-  type Language,
+  useLanguage,
 } from "@/lib/i18n";
 
-interface LanguageSwitcherProps {
-  value?: Language;
-  onChange?: (language: Language) => void;
-}
-
-export function LanguageSwitcher({
-  value = DEFAULT_LANGUAGE,
-  onChange,
-}: LanguageSwitcherProps) {
-  const [selected, setSelected] = useState<Language>(value);
-
-  const handleSelect = (lang: Language) => {
-    setSelected(lang);
-    onChange?.(lang);
-  };
+export function LanguageSwitcher() {
+  const { language, setLanguage } = useLanguage();
 
   return (
     <div
       role="group"
       aria-label="Language selector"
-      className="inline-flex items-center rounded-lg border border-slate-300 bg-white p-1"
+      className="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 p-0.5"
     >
       {SUPPORTED_LANGUAGES.map((lang) => {
-        const isActive = selected === lang;
+        const isActive = language === lang;
         return (
           <button
             key={lang}
             type="button"
-            onClick={() => handleSelect(lang)}
+            onClick={() => setLanguage(lang)}
             aria-pressed={isActive}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
+            aria-label={LANGUAGE_LABELS[lang]}
+            title={LANGUAGE_LABELS[lang]}
+            className={`rounded-full px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 ${
               isActive
-                ? "bg-teal-700 text-white"
-                : "text-slate-700 hover:bg-slate-100"
+                ? "bg-teal-800 text-white shadow-xs"
+                : "text-stone-700 hover:bg-stone-200/70"
             }`}
           >
-            {LANGUAGE_LABELS[lang]}
+            {LANGUAGE_SHORT_LABELS[lang]}
           </button>
         );
       })}

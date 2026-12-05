@@ -1,39 +1,50 @@
 import Link from "next/link";
+import type { LessonSummary } from "@/lib/types";
 
 interface LessonCardProps {
-  slug: string;
-  title: string;
-  durationLabel: string;
-  summary: string;
-  statusLabel?: string;
+  lesson: LessonSummary;
+  minutesUnit: string;
+  ctaLabel: string;
+  completedLabel?: string;
+  isCompleted?: boolean;
 }
 
 export function LessonCard({
-  slug,
-  title,
-  durationLabel,
-  summary,
-  statusLabel = "Ready",
+  lesson,
+  minutesUnit,
+  ctaLabel,
+  completedLabel = "Completed",
+  isCompleted = false,
 }: LessonCardProps) {
   return (
-    <article className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+    <article className="flex flex-col justify-between rounded-2xl border border-stone-200 bg-white p-4 shadow-xs">
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="rounded-full bg-teal-50 px-2.5 py-0.5 font-medium text-teal-900">
-            {durationLabel}
+            {lesson.topicLabel}
           </span>
-          <span className="font-medium text-slate-600">{statusLabel}</span>
+          <div className="flex items-center gap-2">
+            {isCompleted ? (
+              <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-900">
+                ✓ {completedLabel}
+              </span>
+            ) : null}
+            <span className="font-medium text-stone-600">
+              {lesson.durationMinutes} {minutesUnit}
+            </span>
+          </div>
         </div>
-        <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-        <p className="text-sm text-slate-600">{summary}</p>
+
+        <h3 className="text-base font-semibold text-stone-900">{lesson.title}</h3>
+        <p className="text-sm leading-relaxed text-stone-600">{lesson.summary}</p>
       </div>
 
       <div className="mt-4">
         <Link
-          href={`/learn?lesson=${encodeURIComponent(slug)}`}
-          className="inline-flex items-center rounded-lg bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          href={`/learn/${encodeURIComponent(lesson.slug)}`}
+          className="inline-flex items-center rounded-xl bg-teal-800 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
         >
-          Open micro-lesson
+          {ctaLabel}
         </Link>
       </div>
     </article>
