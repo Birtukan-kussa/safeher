@@ -862,7 +862,26 @@ export async function fetchHomeData(
     },
     async () => {
       const res = await apiRequest<HomeData>("/homepage", { language: lang });
-      return res.data;
+      const d = res.data as Partial<HomeData> | null | undefined;
+      if (
+        d &&
+        d.featuredLesson?.slug &&
+        d.dailyChallenge?.id &&
+        d.featuredScenario?.id &&
+        d.featuredVideo?.id &&
+        d.impactSnapshot
+      ) {
+        return d as HomeData;
+      }
+      const progress = getLocalProgress();
+      return getMockHomeData(lang, {
+        lastLessonSlug: progress.lastLessonSlug,
+        extraChallengeCompletions: progress.completedChallengeIds.length,
+        challengeCompleted: progress.completedChallengeIds.includes(
+          "daily-bystander-check"
+        ),
+        extraLessonsCompleted: progress.completedLessonIds.length,
+      });
     },
     () => {
       const progress = getLocalProgress();
@@ -1047,7 +1066,11 @@ export async function fetchLessonBySlug(
         `/learning/lessons/${encodeURIComponent(slug)}`,
         { language: lang }
       );
-      return res.data;
+      const d = res.data as Partial<Lesson> | null | undefined;
+      if (d && typeof d.slug === "string" && typeof d.concept === "string" && d.question?.options) {
+        return d as Lesson;
+      }
+      return getOfflineLessonBySlug(slug) ?? getMockLessonBySlug(slug, lang);
     },
     () => getOfflineLessonBySlug(slug) ?? getMockLessonBySlug(slug, lang)
   );
@@ -1151,10 +1174,33 @@ export async function fetchQuizzes(
       summary: "Loaded published quizzes",
     },
     async () => {
-      const res = await apiRequest<QuizSummaryDto[]>("/quizzes", {
+      const res = await apiRequest<Array<Record<string, unknown>>>("/quizzes", {
         language: lang,
       });
-      return res.data;
+      const hydrated = await Promise.all(
+        (res.data ?? []).map(async (item) => {
+          const detail = await apiRequest<Record<string, unknown>>(
+            `/quizzes/${encodeURIComponent(String(item.id))}`,
+            { language: lang }
+          ).catch(() => null);
+          const raw = (detail?.data ?? item) as Record<string, unknown>;
+          const questions = Array.isArray(raw.questions)
+            ? (raw.questions as QuizSummaryDto["questions"])
+            : [];
+          return {
+            id: raw.id as number | string,
+            lessonId: (raw.lesson_id ?? raw.lessonId) as number | string | undefined,
+            title:
+              (typeof raw.title === "string" && raw.title) ||
+              `Lesson ${String(raw.lesson_id ?? raw.id)} Knowledge Check`,
+            passingScore: Number(raw.passing_score ?? raw.passingScore ?? 70),
+            status: typeof raw.status === "string" ? raw.status : "published",
+            questions,
+          } satisfies QuizSummaryDto;
+        })
+      );
+      const valid = hydrated.filter((q) => (q.questions ?? []).length > 0);
+      return valid.length > 0 ? valid : simGetQuizzes(lang);
     },
     () => simGetQuizzes(lang)
   );
@@ -1305,7 +1351,11 @@ export async function fetchScenarioById(
         `/scenarios/${encodeURIComponent(id)}`,
         { language: lang }
       );
-      return res.data;
+      const d = res.data as Partial<Scenario> | null | undefined;
+      if (d && Array.isArray(d.choices) && typeof d.context === "string") {
+        return d as Scenario;
+      }
+      return getMockScenarioById(id);
     },
     () => getMockScenarioById(id)
   );
@@ -1444,7 +1494,16 @@ export async function fetchDailyChallenge(
       const res = await apiRequest<Challenge[]>("/challenges", {
         language: lang,
       });
-      return res.data[0] ?? getMockDailyChallenge(lang);
+      const first = Array.isArray(res.data) ? res.data[0] : undefined;
+      if (first && Array.isArray(first.actionSteps)) {
+        return first;
+      }
+      const progress = getLocalProgress();
+      return getMockDailyChallenge(
+        lang,
+        progress.completedChallengeIds.length,
+        progress.completedChallengeIds.includes("daily-bystander-check")
+      );
     },
     () => {
       const progress = getLocalProgress();
@@ -1510,16 +1569,32 @@ export async function askAssistant(
   return withMockFallback(
     {
       method: "POST",
-      endpoint: "/api/v1/assistant/messages",
-      summary: "Queried approved Ask SafeHer guide set",
+      endpoint: "/api/v1/ai/chat",
+      summary: "Queried Ask SafeHer AI & knowledge sources",
     },
     async () => {
-      const res = await apiRequest<AssistantReply>("/assistant/messages", {
+      const res = await apiRequest<Record<string, unknown>>("/ai/chat", {
         method: "POST",
-        body: { message, language: lang },
+        body: { message, language: lang, languageCode: lang },
         language: lang,
+        useLearnerAuth: true,
       });
-      return res.data;
+      const d = res.data ?? {};
+      const answer =
+        (typeof d.answer === "string" && d.answer) ||
+        (typeof d.reply === "string" && d.reply) ||
+        (typeof d.message === "string" && d.message) ||
+        "";
+      if (!answer) {
+        return simGetAssistantReply(message, lang);
+      }
+      return {
+        answer,
+        isFallback: Boolean(d.isFallback),
+        sources: Array.isArray(d.sources)
+          ? (d.sources as AssistantReply["sources"])
+          : [],
+      };
     },
     () => simGetAssistantReply(message, lang)
   );
@@ -1531,14 +1606,16 @@ export async function fetchCommunityPrompts(
   return withMockFallback(
     {
       method: "GET",
-      endpoint: `/api/v1/community/prompts?lang=${lang}`,
-      summary: "Loaded community prompts",
+      endpoint: `/api/v1/community/topics?lang=${lang}`,
+      summary: "Loaded community topics",
     },
     async () => {
-      const res = await apiRequest<CommunityPrompt[]>("/community/prompts", {
+      const res = await apiRequest<CommunityPrompt[]>("/community/topics", {
         language: lang,
       });
-      return res.data;
+      return Array.isArray(res.data) && res.data.length > 0 && "promptText" in res.data[0]
+        ? res.data
+        : simGetCommunityPrompts(lang);
     },
     () => simGetCommunityPrompts(lang)
   );
@@ -1551,14 +1628,14 @@ export async function fetchApprovedCommunityPosts(): Promise<{
   return withMockFallback(
     {
       method: "GET",
-      endpoint: "/api/v1/community/posts?status=APPROVED",
-      summary: "Loaded moderator-approved reflections",
+      endpoint: "/api/v1/community/posts",
+      summary: "Loaded approved community posts",
     },
     async () => {
-      const res = await apiRequest<CommunityPost[]>(
-        "/community/posts?status=APPROVED"
-      );
-      return res.data;
+      const res = await apiRequest<CommunityPost[]>("/community/posts");
+      return Array.isArray(res.data) && res.data.length > 0
+        ? res.data
+        : simGetCommunityPosts("APPROVED");
     },
     () => simGetCommunityPosts("APPROVED")
   );
@@ -1578,8 +1655,9 @@ export async function submitCommunityPost(
     async () => {
       const res = await apiRequest<CommunityPost>("/community/posts", {
         method: "POST",
-        body: { promptId, body, language: lang },
+        body: { topicId: promptId, promptId, body, language: lang },
         language: lang,
+        useLearnerAuth: true,
       });
       return res.data;
     },
@@ -1614,7 +1692,9 @@ export async function fetchSupportServices(filters?: {
       const res = await apiRequest<SupportServiceEntry[]>(
         `/services${qs ? `?${qs}` : ""}`
       );
-      return res.data;
+      return Array.isArray(res.data) && res.data.length > 0 && "lastVerifiedAt" in res.data[0]
+        ? res.data
+        : simGetSupportServices(filters);
     },
     () => simGetSupportServices(filters)
   );
@@ -1632,7 +1712,9 @@ export async function fetchEvents(): Promise<{
     },
     async () => {
       const res = await apiRequest<CommunityEvent[]>("/events");
-      return res.data;
+      return Array.isArray(res.data) && res.data.length > 0 && "dateLabel" in res.data[0]
+        ? res.data
+        : simGetEvents();
     },
     () => simGetEvents()
   );
@@ -1644,17 +1726,41 @@ export async function submitPartnerInquiry(
   return withMockFallback(
     {
       method: "POST",
-      endpoint: "/api/v1/partner-inquiries",
+      endpoint: "/api/v1/organizations/1/partnership-applications",
       summary: `Created partner inquiry for ${input.organisationName}`,
     },
     async () => {
-      const res = await apiRequest<PartnerInquiryRecord>("/partner-inquiries", {
-        method: "POST",
-        body: input,
-      });
+      const res = await apiRequest<PartnerInquiryRecord>(
+        "/organizations/1/partnership-applications",
+        {
+          method: "POST",
+          body: input,
+          useLearnerAuth: true,
+        }
+      );
       return res.data;
     },
     () => simCreatePartnerInquiry(input)
+  );
+}
+
+export async function registerForEvent(
+  eventId: string
+): Promise<{ data: { registered: boolean; eventId: string }; isMock: boolean }> {
+  return withMockFallback(
+    {
+      method: "POST",
+      endpoint: `/api/v1/events/${eventId}/registrations`,
+      summary: `Registered for event ${eventId}`,
+    },
+    async () => {
+      await apiRequest<unknown>(
+        `/events/${encodeURIComponent(eventId)}/registrations`,
+        { method: "POST", useLearnerAuth: true }
+      );
+      return { registered: true, eventId };
+    },
+    () => ({ registered: true, eventId })
   );
 }
 
@@ -1712,14 +1818,14 @@ export async function fetchAdminOverview(): Promise<{
   return withMockFallback(
     {
       method: "GET",
-      endpoint: "/api/v1/admin/overview",
-      summary: "Loaded admin metrics overview",
+      endpoint: "/api/v1/analytics/overview",
+      summary: "Loaded admin analytics overview",
     },
     async () => {
-      const res = await apiRequest<AdminOverview>("/admin/overview", {
+      const res = await apiRequest<AdminOverview>("/analytics/overview", {
         requireAdminAuth: true,
       });
-      return res.data;
+      return res.data && "metrics" in res.data ? res.data : simGetAdminOverview();
     },
     () => simGetAdminOverview()
   );
@@ -1733,14 +1839,14 @@ export async function fetchAdminModerationQueue(): Promise<{
   return withMockFallback(
     {
       method: "GET",
-      endpoint: "/api/v1/admin/community/posts",
+      endpoint: "/api/v1/moderation/pending",
       summary: "Loaded community moderation queue",
     },
     async () => {
-      const res = await apiRequest<CommunityPost[]>("/admin/community/posts", {
+      const res = await apiRequest<CommunityPost[]>("/moderation/pending", {
         requireAdminAuth: true,
       });
-      return res.data;
+      return Array.isArray(res.data) ? res.data : simGetCommunityPosts();
     },
     () => simGetCommunityPosts()
   );
@@ -1753,16 +1859,16 @@ export async function moderateCommunityPost(
   requireSimulatedAdminSession();
   return withMockFallback(
     {
-      method: "PATCH",
-      endpoint: `/api/v1/admin/community/posts/${postId}`,
+      method: "POST",
+      endpoint: `/api/v1/moderation/posts/${postId}/decision`,
       summary: `Marked post ${postId} as ${status}`,
     },
     async () => {
       const res = await apiRequest<CommunityPost>(
-        `/admin/community/posts/${encodeURIComponent(postId)}`,
+        `/moderation/posts/${encodeURIComponent(postId)}/decision`,
         {
-          method: "PATCH",
-          body: { status },
+          method: "POST",
+          body: { decision: status === "APPROVED" ? "approve" : "reject", status },
           requireAdminAuth: true,
         }
       );
@@ -1780,15 +1886,15 @@ export async function fetchAdminPartnerInquiries(): Promise<{
   return withMockFallback(
     {
       method: "GET",
-      endpoint: "/api/v1/admin/partner-inquiries",
-      summary: "Loaded partner enquiries pipeline",
+      endpoint: "/api/v1/partnership-applications",
+      summary: "Loaded partner applications pipeline",
     },
     async () => {
       const res = await apiRequest<PartnerInquiryRecord[]>(
-        "/admin/partner-inquiries",
+        "/partnership-applications",
         { requireAdminAuth: true }
       );
-      return res.data;
+      return Array.isArray(res.data) ? res.data : simGetPartnerInquiries();
     },
     () => simGetPartnerInquiries()
   );
@@ -1801,15 +1907,15 @@ export async function updatePartnerInquiryStatus(
   requireSimulatedAdminSession();
   return withMockFallback(
     {
-      method: "PATCH",
-      endpoint: `/api/v1/admin/partner-inquiries/${id}`,
+      method: "POST",
+      endpoint: `/api/v1/partnership-applications/${id}/review`,
       summary: `Updated inquiry ${id} to ${status}`,
     },
     async () => {
       const res = await apiRequest<PartnerInquiryRecord>(
-        `/admin/partner-inquiries/${encodeURIComponent(id)}`,
+        `/partnership-applications/${encodeURIComponent(id)}/review`,
         {
-          method: "PATCH",
+          method: "POST",
           body: { status },
           requireAdminAuth: true,
         }
@@ -1827,12 +1933,12 @@ export async function verifyDirectoryEntry(
   return withMockFallback(
     {
       method: "POST",
-      endpoint: `/api/v1/admin/services/${id}/verify`,
+      endpoint: `/api/v1/services/${id}/verification`,
       summary: `Verified directory record ${id}`,
     },
     async () => {
       const res = await apiRequest<SupportServiceEntry>(
-        `/admin/services/${encodeURIComponent(id)}/verify`,
+        `/services/${encodeURIComponent(id)}/verification`,
         {
           method: "POST",
           requireAdminAuth: true,
@@ -1842,6 +1948,57 @@ export async function verifyDirectoryEntry(
     },
     () => simVerifyDirectoryEntry(id)
   );
+}
+
+export async function fetchKnowledgeSources(): Promise<unknown[]> {
+  try {
+    const res = await apiRequest<unknown[]>("/knowledge-sources", {
+      requireAdminAuth: true,
+    });
+    return res.data;
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchOfflinePacks(): Promise<unknown[]> {
+  try {
+    const res = await apiRequest<unknown[]>("/offline-packs");
+    return res.data;
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchAchievements(): Promise<unknown[]> {
+  try {
+    const res = await apiRequest<unknown[]>("/achievements");
+    return res.data;
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchNotifications(): Promise<unknown[]> {
+  try {
+    const res = await apiRequest<unknown[]>("/notifications", {
+      useLearnerAuth: true,
+    });
+    return res.data;
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchAdminAuditLogs(): Promise<unknown[]> {
+  try {
+    const res = await apiRequest<unknown[]>("/admin/audit-logs", {
+      requireAdminAuth: true,
+    });
+    return res.data;
+  } catch {
+    return [];
+  }
 }
 
 export async function fetchInsightsSnapshot(

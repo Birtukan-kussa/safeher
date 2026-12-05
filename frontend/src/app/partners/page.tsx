@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchEvents, submitPartnerInquiry } from "@/lib/api-client";
+import { fetchEvents, registerForEvent, submitPartnerInquiry } from "@/lib/api-client";
 import { useLanguage } from "@/lib/i18n";
 import type { CommunityEvent, PartnerInquiryRecord } from "@/lib/types";
 import { partnerInquirySchema } from "@/lib/validation";
@@ -19,6 +19,13 @@ export default function PartnersPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submittedRecord, setSubmittedRecord] =
     useState<PartnerInquiryRecord | null>(null);
+  const [registeredEventIds, setRegisteredEventIds] = useState<string[]>([]);
+
+  const handleRegisterEvent = async (eventId: string) => {
+    if (registeredEventIds.includes(eventId)) return;
+    await registerForEvent(eventId);
+    setRegisteredEventIds((prev) => [...prev, eventId]);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -110,11 +117,27 @@ export default function PartnersPage() {
                   {evt.summary}
                 </p>
               </div>
-              <div className="border-t border-[var(--sh-border)] pt-2.5 text-xs text-[var(--sh-body)]">
-                <p className="font-semibold text-[var(--sh-heading)]">
-                  {evt.dateLabel}
-                </p>
-                <p>{evt.organiser}</p>
+              <div className="space-y-2 border-t border-[var(--sh-border)] pt-2.5 text-xs text-[var(--sh-body)]">
+                <div>
+                  <p className="font-semibold text-[var(--sh-heading)]">
+                    {evt.dateLabel}
+                  </p>
+                  <p>{evt.organiser}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={registeredEventIds.includes(evt.id)}
+                  onClick={() => void handleRegisterEvent(evt.id)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    registeredEventIds.includes(evt.id)
+                      ? "bg-[var(--sh-sage-bg)] text-[var(--sh-sage-text)]"
+                      : "border border-[var(--sh-border)] bg-[var(--sh-secondary-bg)] text-[var(--sh-heading)] hover:bg-[var(--sh-lavender-bg)]"
+                  }`}
+                >
+                  {registeredEventIds.includes(evt.id)
+                    ? "✓ Registered"
+                    : "Register to attend"}
+                </button>
               </div>
             </article>
           ))}
