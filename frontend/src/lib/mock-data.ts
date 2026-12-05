@@ -149,6 +149,36 @@ const LESSON_SEEDS: LocalizedLessonSeed[] = [
           },
         ],
       },
+      ti: {
+        topicLabel: "ደረትን ምክብባርን",
+        title: "መዓልታዊ ደረታትን ምክብባርን ምልላይ",
+        summary: "ውልቃዊ ደረታት፣ ብኣኽብሮት ምስማዕን ናይ መጀመርታ ምልክታት ምጥሓስ ደረትን ተረድኡ።",
+        concept:
+          "ምክብባር ዝጅምር ናይ ነፍሲ ወከፍ ሰብ ውልቃዊ ቦታ፣ ብሕትውናን \"ኣይፋልን\" ናይ ምባል መሰልን ብዘይ ጸቕጥን ላግጽን ክኽበር ከሎ እዩ። ንኣሽቱ ደረታት ምንዓቕ ብግዜ ጉዳት ልሙድ ይገብሮ።",
+        example:
+          "ኣብ ናይ ዩኒቨርሲቲ ጉጅለ ስራሕ ሰላም ቁጽሪ ስልካ ኣብ ካልእ ጉጅለ ከይካፈል ትሓትት። ኣኽባሪ ኣባል ጉጅለ ብኡንብኡ ተሰማሚዑ ኩሎም ኣብቲ ናይ መጽናዕቲ መድረኽ ጥራይ ክራኸቡ የዘኻኽር።",
+        questionPrompt: "ሓደ ሰብ ንጹር ውልቃዊ ደረት ከቐምጥ ከሎ እቲ ዝበለጸ ደጋፊ ምላሽ ኣየናይ እዩ?",
+        options: [
+          {
+            id: "a",
+            text: "ብዘይ ላግጺ፣ ብዘይ ክርክርን መብርሂ ከይሓተትካን ብህድኣት ምቕባል።",
+            isRecommended: true,
+            feedback: "ቅኑዕ እዩ። ደረት ብኡንብኡ ምኽባር ብዘይ ጸቕጢ ድሕንነትን እምነትን ይሃንጽ።",
+          },
+          {
+            id: "b",
+            text: "ካልኦት ስለ ዝተሰማምዑ ጥራይ ተጋንን ኣላ ኢልካ ምንኣስ።",
+            isRecommended: false,
+            feedback: "ደረት ምንኣስ ጸቕጢ ይፈጥር። ነፍሲ ወከፍ ሰብ እንታይ ከም ዘሐግዞ ባዕሉ ይውስን።",
+          },
+          {
+            id: "c",
+            text: "ሓሳቡ ክሳብ ዝቕይር ብተደጋጋሚ ምሕታት።",
+            isRecommended: false,
+            feedback: "ተደጋጋሚ ጸቕጢ ኣኽብሮት ኣይኮነን። ንጹር \"ኣይፋልን\" ኣብ መጀመርታ ክኽበር ኣለዎ።",
+          },
+        ],
+      },
     },
   },
   {
@@ -255,6 +285,36 @@ const LESSON_SEEDS: LocalizedLessonSeed[] = [
             isRecommended: false,
             feedback:
               "Callisuun hayyama miti. Ifaan wal gaafachuun kabaja mirkaneessa.",
+          },
+        ],
+      },
+      ti: {
+        topicLabel: "ጥዑይ ርክብ",
+        title: "ኣብ ርክብ ምክብባርን ነጻ ምርጫን",
+        summary: "ኣብ መንጎ መሓዙትን ጽምድታትን ብዘይ ጸቕጢ ዝግበር ማዕረ ዘተ እንታይ ከም ዝመስል ርኣዩ።",
+        concept:
+          "ጥዑይ ርክብ ኣብ ማዕርነት፣ ግልጺ ዘተን ብነጻ ዝወሃብ ፍቓድን ይምስረት። ስቕታ፣ ፍርሂ ወይ ስምዒት ገበን ምፍጣር ሓቀኛ ፍቓድ ኣይኮነን።",
+        example:
+          "ዳዊት ንዓርኩ ናብቲ ምሸታዊ ናይ ማሕበረሰብ መደብ ክትከይድ ትደሊ እንተኾይና ብግልጺ ይሓትት፤ ቀልጢፋ ናብ ገዛ ክትምለስ እንተደልያ እውን ብነጻነት ክትዛረብ የበረታትዕ።",
+        questionPrompt: "ኣብ ርክብ ነጻ ፍቓድ ብዝበለጸ ዝገልጽ ኣየናይ እዩ?",
+        options: [
+          {
+            id: "a",
+            text: "ክልቲኦም ሰባት ቁጥዓ ወይ መቕጻዕቲ ከይፈርሑ ኣብ ዝኾነ ግዜ እወ ወይ ኣይፋልን ንምባል ድሕንነት ክስምዖም ከሎ።",
+            isRecommended: true,
+            feedback: "ቅኑዕ። ሓቀኛ ፍቓድ ኣብ ድሌት ዝተመስረተን ካብ ምፍርራሕ ነጻን እዩ።",
+          },
+          {
+            id: "b",
+            text: "ሓንሳብ ምስ ተሰማምዑ ዳግም ምሕታት ኣየድልን።",
+            isRecommended: false,
+            feedback: "ሓንሳብ ምስምማዕ ድሒርካ ሓሳብ ናይ ምቕያር መሰል ኣየጥፍእን።",
+          },
+          {
+            id: "c",
+            text: "ካብ ምቾት ምስኣን ስቕ ምባል ከም ስምምዕ ይቑጸር።",
+            isRecommended: false,
+            feedback: "ስቕታ ፍቓድ ኣይኮነን። ብግልጺ ምሕታት ምክብባር የረጋግጽ።",
           },
         ],
       },
@@ -367,6 +427,36 @@ const LESSON_SEEDS: LocalizedLessonSeed[] = [
           },
         ],
       },
+      ti: {
+        topicLabel: "ውሑስ ናይ ተዓዛቢ ሓገዝ",
+        title: "ጉዳት ከየጋደዱ ውሑስ ናይ ተዓዛቢ ደገፍ",
+        summary: "ድሕንነት ዘቐድሙ ግብራዊ ስጉምትታት—ኣቓልቦ ምቕያር፣ ምሕታት ወይ ሓገዝ ምጽዋዕ—ተምሃሩ።",
+        concept:
+          "ተዓዘብቲ ብሓይሊ ከይተጋጨዉ ምሽጋር ብሰላም ከቋርጹ ይኽእሉ። ብህድኣት ኣቓልቦ ምቕያር ወይ ነቲ ዝተጨነቐ ሰብ ብጸጥታ ምድጋፍ ሓደጋ ይንኪ።",
+        example:
+          "ኣብ ዝተጨናነቐ ሚኒባስ ሃና ሓንቲ ተሳፋሪት ምቾት ከም ዝሰኣነት ትርኢ። ሃና ብህድኣት ናብ ጥቓ መስኮት ቦታ ክቀያየራ ትደሊ እንተኾይና ትሓታ።",
+        questionPrompt: "ኣብ ህዝባዊ ቦታታት ብህድኣት ኣቓልቦ ምቕያር ወይ ቦታ ምቅይያር ስለምንታይ ውጽኢታዊ ይኸውን?",
+        options: [
+          {
+            id: "a",
+            text: "ኣካላዊ ጎንጺ ከይፈጠረ ነቲ ኩነት ብጸጥታ የቋርጾን ውሑስ መውጽኢ ይህብን።",
+            isRecommended: true,
+            feedback: "ቅኑዕ እዩ። ዝተሓተ ጎንጺ ዘለዎም ስጉምትታት ድሕንነት የቐድሙ።",
+          },
+          {
+            id: "b",
+            text: "ኣብታ ኣውቶቡስ ዘለዉ ሰባት ብግልጺ ከም ዝበኣሱ ይገብር።",
+            isRecommended: false,
+            feedback: "ባእሲ ሓደጋ ክውስኽ ይኽእል። ዝተረጋግአ ደገፍ ይሓይሽ።",
+          },
+          {
+            id: "c",
+            text: "እታ ተሳፋሪት ውልቃዊ ዝርዝር ንዘይትፈልጦም ሰባት ክትገልጽ ይሓትት።",
+            isRecommended: false,
+            feedback: "ንዝኾነ ሰብ ውልቃዊ ጉዳይ ክዛረብ ጸቕጢ ክንገብር የብልናን።",
+          },
+        ],
+      },
     },
   },
   {
@@ -471,6 +561,36 @@ const LESSON_SEEDS: LocalizedLessonSeed[] = [
             text: "Akka argite agarsiisuuf yaada jalatti barreessuu.",
             isRecommended: false,
             feedback: "Yaada kennuun maxxansi sun akka mul'atu taasisa.",
+          },
+        ],
+      },
+      ti: {
+        topicLabel: "ዲጂታላዊ ድሕንነት",
+        title: "ዲጂታላዊ ምክብባርን ናይ መስመር ጉዳት ምቁራጽን",
+        summary: "ብዘይ ፍቓድ ውልቃዊ ስእልታት ወይ ወረታት ምክፋል ዘስዕቦ ጉዳትን ብኸመይ ደው ከም ዝብልን ፍለጡ።",
+        concept:
+          "ብዘይ ፍቓድ ናይ ካልእ ሰብ ስእሊ ምክፋል ወይ ኣብ መስመር ምንኣስ ሓቀኛ ጉዳት የስዕብ። ዘይምምሕልላፍን ምክፋል ምቅዋምን ክብሪ ካልኦት ይሕሉ።",
+        example:
+          "ኣብ ጉጅለ ቴሌግራም ሓደ ሰብ ንመማህርቲ ዘላግጽ ስእሊ ምስ ሰደደ፣ ኣቤል ነቲ ስእሊ ኣየመሓላልፍን፤ ብዘይ ፍቓድ ምልኣኽ ቅቡል ከም ዘይኮነ እውን የዘኻኽር።",
+        questionPrompt: "ኣብ ጉጅለ መልእኽቲ ብዘይ ፍቓድ ዝተላእከ ናይ ካልእ ሰብ ስእሊ እንተመጸ እንታይ ክትገብር ኣለካ?",
+        options: [
+          {
+            id: "a",
+            text: "ዘይምምሕልላፍ፣ ዘይምስሓቕ፣ ምድምሳስን ንኣመሓደርቲ እታ ጉጅለ ምሕባርን።",
+            isRecommended: true,
+            feedback: "ጽቡቕ ምርጫ። ምዝርጋሕ ብኡንብኡ ምቁራጽ ክብሪ ሰብ ይሕሉ።",
+          },
+          {
+            id: "b",
+            text: "ሓቂ ምዃኑ ንምሕታት ንሓደ ቀረባ ዓርኪ ጥራይ ምልኣኽ።",
+            isRecommended: false,
+            feedback: "ንሓደ ሰብ እኳ ምልኣኽ ነቲ ጉዳት ይቕጽሎ።",
+          },
+          {
+            id: "c",
+            text: "ከም ዝረኣኻዮ ንምርኣይ ርእይቶ ምጽሓፍ።",
+            isRecommended: false,
+            feedback: "ርእይቶ ምጽሓፍ እቲ ልጥፍ ክጸንሕን ብዙሓት ክርእይዎን ይገብር።",
           },
         ],
       },
@@ -642,6 +762,46 @@ const SCENARIO_SEEDS: LocalizedScenarioSeed[] = [
           },
         ],
       },
+      ti: {
+        title: "ውሑስ ናይ መጽናዕቲ ጉጅለ",
+        summary: "ኣብ ናይ መጽናዕቲ ጉጅለ ዘይድለ ርእይቶ ክደጋገም ከሎ መማህርቲ ብኸመይ ከም እትድግፍ ተለማመድ።",
+        setting: "ቤተ-መጻሕፍቲ ዩኒቨርሲቲ",
+        contentWarning:
+          "እዚ ልቢ-ወለድ ኩነት ኣብ ጉጅለ መጽናዕቲ ብዛዕባ ዝተደጋገመ ዘይድለ ዘረባ ይጠቅስ። ኣብ ዝኾነ ግዜ ክትሓልፎ ትኽእል።",
+        context:
+          "ኣብ ሰሙናዊ ጉጅለ መጽናዕቲ ሓደ ተምሃራይ ራሄል ኣብቲ ትምህርቲ ከተኩሩ እኳ እንተሓተተት ብዛዕባ መልክዓ ዘይግባእ ርእይቶ ምሃብ ይቕጽል።",
+        prompt: "ኣብዚ እዋን እንታይ ምገበርካ?",
+        choices: [
+          {
+            id: "c1",
+            label: "ነታ ጉጅለ ብህድኣት ናብቲ ትምህርቲ ምምላስን ድሒርካ ንራሄል ብብሕቲ ድሕንነታ ምሕታትን።",
+            isSafeChoice: true,
+            feedback: "ጽቡቕ ምርጫ ምክልኻል። ኣቓልቦ ናብ ትምህርቲ ምምላስ ብዘይ ባእሲ ንጹር ደረት የቐምጥ።",
+            preventionTip: "ብህድኣት ኣርእስቲ ምቕያርን ብብሕቲ ምድጋፍን ድሕንነት የቐድም።",
+          },
+          {
+            id: "c2",
+            label: "ንራሄል ኣብ ቅድሚ ኩሉ ስለምንታይ ብድምጺ ከም ዘይተቓወመት ምሕታት።",
+            isSafeChoice: false,
+            feedback: "እዚ ነቲ ሓላፍነት ኣብ ክንዲ ኣብቲ ዘረባ ዝገበረ ሰብ ኣብታ ጓል የውድቆ።",
+            preventionTip: "ምሽጋር ዝበጽሖ ሰብ ንምላሹ ኣይትውቀስ።",
+          },
+          {
+            id: "c3",
+            label: "እቲ ሃዋህው ከይበላሾ ብትሕትና ምስሓቕ።",
+            isSafeChoice: false,
+            feedback: "ምስሓቕ እቲ ዘይግባእ ባህሪ ቅቡል ከም ዝኾነ የምስል።",
+            preventionTip: "ብትሕትና ኣርእስቲ ምቕያር ስቕ ኢልካ ካብ ምስሓቕ ይሓይሽ።",
+          },
+          {
+            id: "c4",
+            label: "ሓጺር ዕረፍቲ ምውሳድ ወይ ናብ ናይ ሓባር ቦታ መጽናዕቲ ምቕራብ ምሕሳብ።",
+            isSafeChoice: true,
+            feedback: "ጠቓሚ ናይ ተዓዛቢ ስጉምቲ። ነቲ ኩነት ብሰላም የቋርጾ።",
+            preventionTip: "ኣቓልቦ ምቕያር ውሑስ መገዲ እዩ።",
+          },
+        ],
+      },
     },
   },
   {
@@ -755,6 +915,37 @@ const SCENARIO_SEEDS: LocalizedScenarioSeed[] = [
             feedback:
               "Mala gaarii. Hojjettoota geejjibaa hirmaachisuun nageenya mirkaneessa.",
             preventionTip: "Hojjettoota naannoo hirmaachisuun fala amansiisaadha.",
+          },
+        ],
+      },
+      ti: {
+        title: "ኣብ ህዝባዊ መጓዓዝያ ውሑስ ደገፍ",
+        summary: "ምቾት ዝሰኣነት ተሳፋሪት ብሰላማውን ጎንጺ ዘይፈጥርን መገዲ ምሕጋዝ ተለማመድ።",
+        setting: "ናይ ንግሆ ሚኒባስ",
+        contentWarning: "ኣብ ህዝባዊ መጓዓዝያ ብዛዕባ ምጥሓስ ውልቃዊ ቦታ ብሓጺሩ ይጠቅስ። ኣብ ዝኾነ ግዜ ክትሓልፎ ትኽእል።",
+        context: "ኣብ ጽቕጥቕጥ ዝበለ ሚኒባስ ንድሕሪት ቦታ እናሃለወ ኣብ ጥቓ ማዕጾ ዝቖመ ሰብ ናብ ሓንቲ ተሳፋሪት ብዙሕ ይቐርብ ኣሎ።",
+        prompt: "ብውሑስ መገዲ ብኸመይ ክትሕግዝ ትኽእል?",
+        choices: [
+          {
+            id: "t1",
+            label: "መንበርካ ምሃብ ወይ ናብ ውሽጢ ኣብ ጎድንኻ ክትኣቱ ምዕዳም።",
+            isSafeChoice: true,
+            feedback: "ጽቡቕ ናይ ተዓዛቢ ስጉምቲ። ጎንጺ ከይፈጠረ ኣካላዊ ርሕቀት ብኡንብኡ ይፈጥር።",
+            preventionTip: "ቦታ ምቅይያር ውሑስን ቀሊልን ደገፍ እዩ።",
+          },
+          {
+            id: "t2",
+            label: "ምስቲ ኣብ ጥቓ ማዕጾ ዝቖመ ሰብ ብዓውታ ምብኣስ።",
+            isSafeChoice: false,
+            feedback: "ኣብ ጸቢብ ቦታ ጫውጫውታን ባእስን ንኹሉ ሓደጋ ክውስኽ ይኽእል።",
+            preventionTip: "ቅድሚ ኹሉ ህድኣትን ድሕንነትን ሓሉ።",
+          },
+          {
+            id: "t3",
+            label: "ነቲ ረዳት ብህድኣት ኣብ ጥቓ ማዕጾ መተሓላለፊ ክፉት ክኸውን ምሕታት።",
+            isSafeChoice: true,
+            feedback: "ጽቡቕ ኣማራጺ። ሰራሕተኛታት መጓዓዝያ ምስታፍ ድሕንነት የጠናኽር።",
+            preventionTip: "ሰራሕተኛታት ምስታፍ እሙን ናይ ተዓዛቢ ስጉምቲ እዩ።",
           },
         ],
       },
@@ -872,6 +1063,36 @@ const SCENARIO_SEEDS: LocalizedScenarioSeed[] = [
           },
         ],
       },
+      ti: {
+        title: "ኣብ ስራሕ ቦታ ንዝበሃሉ ዘናእሱ ዋዛታት ምላሽ ምሃብ",
+        summary: "ኣብ ናይ ጉጅለ ዕረፍቲ ንደቂ ኣንስትዮ መሳርሕቲ ዝትንክፉ ዋዛታት ክበሃሉ ከለዉ ምክብባር ምሕላው ተለማመድ።",
+        setting: "ናይ ቢሮ ዕረፍቲ ክፍሊ",
+        context: "ኣብ ዕረፍቲ ሻሂ ሓደ መሳርሕቲ ደቂ ኣንስትዮ ተለማመድቲ ቴክኒካዊ ስራሕ ክመርሓ ከም ዘይክእላ ዘመልክት ዋዛ ይዛረብ።",
+        prompt: "ሃናጺ ዝኾነ ምላሽ ኣየናይ እዩ?",
+        choices: [
+          {
+            id: "w1",
+            label: "ብህድኣት \"ተለማመድትና ሓያል ቴክኒካዊ ስራሕ ይሰርሓ ኣለዋ፤ ዋዛታትና ኣኽባሪ ይኹን\" ምባል።",
+            isSafeChoice: true,
+            feedback: "ንጹርን ዝተረጋግአን ምላሽ። ዘናእሱ ዘረባታት ቅቡላት ከም ዘይኮኑ የርኢ።",
+            preventionTip: "መዓልታዊ ምክብባር ምሕላው ዓቢ ምግላል ይከላኸል።",
+          },
+          {
+            id: "w2",
+            label: "ስቕ ምባልን ነታ ተለማማዲት ኣብዚ ሰባት ከምዚ እዮም ዝዋዘዩ ምባልን።",
+            isSafeChoice: false,
+            feedback: "ዘናእሱ ዋዛታት ልሙድ ምግባር ምክብባር ይጎድእ።",
+            preventionTip: "ንኣሽቱ ዝተጋገዩ ልምድታት ቀዲምካ ምእራም ባህሊ ይቕይር።",
+          },
+          {
+            id: "w3",
+            label: "ናይተን ተለማመድቲ ሓቀኛ ኣበርክቶ ብምልዓል ነቲ ዘተ ናብ ኣኽባሪ ኣርእስቲ ምምራሕ።",
+            isSafeChoice: true,
+            feedback: "ሃናጺ ኣንፈት። ብቕዓተን ምልዓል ዝተጋገየ ኣረኣእያ ይኣርም።",
+            preventionTip: "ብቕዓት መሳርሕቲ ምምስጋን ፍትሓዊ ባህሊ የጠናኽር።",
+          },
+        ],
+      },
     },
   },
 ];
@@ -923,6 +1144,17 @@ const CHALLENGE_SEED: {
         "Barnoota gabaabaa SafeHer tokko hiriyaa nageenya hawaasaa jaallatuuf qoodi.",
       ],
     },
+    ti: {
+      title: "ሓደ ኣኽባሪ ምርግጋጽ ተለማመድ",
+      description:
+        "ንዝኾነ ሰብ ውልቃዊ ተመኩሮ ክዛረብ ከይሓተትካ ኣብ ከባቢኻ ምክብባር ንምጥንኻር ሎሚ 3 ደቒቕ ውሰድ።",
+      dateLabel: "ናይ ሎሚ ብድሆ",
+      actionSteps: [
+        "ኣብ እትካፈሎ ሓደ ቦታ (ናይ መጽናዕቲ ጉጅለ፣ ስራሕ ቦታ ወይ መጓዓዝያ) ናይ ምክብባር ሃዋህው ክትፈጥር ወስን።",
+        "ሓደ ሰብ \"ኣይፋልን\" ክብል ከሎ ወይ ኣርእስቲ ክቕይር ክሓትት ከሎ ብዘይ ሕቶ ብኡንብኡ ኣኽብር።",
+        "ንድሕንነት ማሕበረሰብ ዝግደስ ዓርኪ ሓደ ሓጺር ትምህርቲ SafeHer ኣካፍል።",
+      ],
+    },
   },
 };
 
@@ -967,6 +1199,10 @@ export function getMockPaths(lang: Language): LearningPath[] {
         title: "Daangaafi Kabaja Guyyaa Guyyaa",
         description: "Mallattoolee daangaa cabsuu dafii adda baasi; haasaa kabaja qabu shaakali.",
       },
+      ti: {
+        title: "ደረትን መዓልታዊ ምክብባርን",
+        description: "ናይ መጀመርታ ምልክታት ምጥሓስ ደረት ኣለልዩን ኣኽባሪ ዘተ ተለማመዱን።",
+      },
     },
     relationships: {
       en: {
@@ -981,6 +1217,10 @@ export function getMockPaths(lang: Language): LearningPath[] {
       om: {
         title: "Walitti Dhufeenya Fayyaafi Hayyama",
         description: "Hiriyootaaf jaalalleewwan gidduutti marii bilisaafi ifa ijaari.",
+      },
+      ti: {
+        title: "ጥዑይ ርክብን ነጻ ፍቓድን",
+        description: "ኣብ መንጎ መሓዙትን ጽምድታትን ግልጽን ካብ ጸቕጢ ነጻን ዝኾነ ዘተ ህነጹ።",
       },
     },
     bystander: {
@@ -997,6 +1237,10 @@ export function getMockPaths(lang: Language): LearningPath[] {
         title: "Tarkaanfii Deeggarsaa Nageenya Qabu",
         description: "Haala osoo hin hammeessin tasgabbiin yaada jijjiiruun gargaari.",
       },
+      ti: {
+        title: "ውሑስ ናይ ተዓዛቢ ስጉምቲ",
+        description: "ኩነታት ከየጋደድኩም ብህድኣት ኣቓልቦ ብምቕያርን ብምድጋፍን ሓግዙ።",
+      },
     },
     digital: {
       en: {
@@ -1011,6 +1255,10 @@ export function getMockPaths(lang: Language): LearningPath[] {
       om: {
         title: "Kabaja Dijitaalaafi Nageenya Toora Interneetii",
         description: "Hayyama malee qooduu dhaabsisi; kabaja gareewwan keessatti eegi.",
+      },
+      ti: {
+        title: "ዲጂታላዊ ምክብባርን ድሕንነትን",
+        description: "ብዘይ ፍቓድ ሓበሬታ ምክፋል ደው ኣብሉን ኣብ መስመር ክብሪ ኣተባብዑን።",
       },
     },
   };
@@ -1137,6 +1385,46 @@ export function getMockHomeData(
       durationMinutes: featuredScenario.durationMinutes,
       contentWarning: featuredScenario.contentWarning,
     },
+    featuredVideo: {
+      id: "video-everyday-allyship",
+      durationMinutes: 2,
+      captionsLabel: pick(
+        {
+          en: "EN / አማ / OM / ትግ captions",
+          am: "EN / አማ / OM / ትግ የጽሑፍ ትርጉም",
+          om: "EN / አማ / OM / ትግ barreeffama",
+          ti: "EN / አማ / OM / ትግ ትርጉም ጽሑፍ",
+        },
+        lang
+      ),
+      title: pick(
+        {
+          en: "Everyday respect: small moments that build safe spaces",
+          am: "የዕለት ተዕለት መከባበር፡ ደህንነቱ የተጠበቀ ቦታን የሚገነቡ ትናንሽ እርምጃዎች",
+          om: "Kabaja guyyaa guyyaa: tarkaanfii xixiqqoo bakka nagaa ijaaran",
+          ti: "መዓልታዊ ምክብባር፡ ውሑስ ቦታ ዝሃንጹ ንኣሽቱ ስጉምትታት",
+        },
+        lang
+      ),
+      summary: pick(
+        {
+          en: "A short, calm explainer on how everyday listening and boundary respect prevent harm before it grows.",
+          am: "በየዕለቱ ማዳመጥ እና ድንበርን ማክበር ጉዳትን እንዴት አስቀድሞ እንደሚከላከል የሚያሳይ አጭር ቪዲዮ።",
+          om: "Dhaggeeffannaafi daangaa kabajuun akkamitti miidhaa dursanii akka ittisan viidiyoo gabaabaa ibsu.",
+          ti: "መዓልታዊ ምስማዕን ደረት ምኽባርን ብኸመይ ጉዳት ቀዲሙ ከም ዝከላኸል ዘርኢ ሓጺር ቪድዮ።",
+        },
+        lang
+      ),
+      keyTakeaway: pick(
+        {
+          en: "Notice early cues, honour clear boundaries right away, and offer calm support without escalating risk.",
+          am: "የመጀመሪያ ምልክቶችን ያስተውሉ፣ ግልጽ ድንበሮችን ወዲያውኑ ያክብሩ፣ እና አደጋን ሳያባብሱ በእርጋታ ይደግፉ።",
+          om: "Mallattoolee jalqabaa hubadhu, daangaa ifaa yeruma sana kabaji, tasgabbiinis deeggari.",
+          ti: "ናይ መጀመርታ ምልክታት ኣስተውዕሉ፣ ንጹር ደረታት ብኡንብኡ ኣኽብሩ፣ ሓደጋ ከየጋደድኩም ብህድኣት ደግፉ።",
+        },
+        lang
+      ),
+    },
     impactSnapshot: {
       isDemoData: true,
       learnersReached: 480,
@@ -1162,6 +1450,7 @@ export function getMockAssistantReply(message: string, lang: Language): Assistan
           en: "Safe bystander support focuses on reducing harm without escalating conflict. You can use calm distraction (like starting an unrelated conversation or asking to trade seats), check in privately with the person afterwards, or involve trusted staff/moderators.",
           am: "ደህንነቱ የተጠበቀ የታዛቢ ድጋፍ ግጭትን ሳያባብሱ ጉዳትን መቀነስ ላይ ያተኩራል። ትኩረትን በእርጋታ ማስቀየር፣ በኋላ በግል መጠየቅ ወይም ኃላፊነት ያላቸውን ሰዎች ማሳተፍ ይችላሉ።",
           om: "Deeggarsi nageenya qabu walitti bu'iinsa osoo hin uumin miidhaa hir'isuu irratti xiyyeeffata. Tasgabbiin yaada jijjiiruu, booda kophaatti haala gaafachuu ykn hojjettoota amanamoo hirmaachisuu dandeessa.",
+          ti: "ውሑስ ናይ ተዓዛቢ ደገፍ ጎንጺ ከየጋደዱ ጉዳት ምንካይ የቐድም። ብህድኣት ኣቓልቦ ምቕያር፣ ድሒርካ ብብሕቲ ምሕታት ወይ እሙናት ሰራሕተኛታት ምስታፍ ትኽእል ኢኻ።",
         },
         lang
       ),
@@ -1182,6 +1471,7 @@ export function getMockAssistantReply(message: string, lang: Language): Assistan
         en: "SafeHer answers only from reviewed prevention and education material. For personal support, counselling, medical care, or legal guidance, please consult verified professionals listed in the Support Directory rather than relying on an automated tool.",
         am: "SafeHer መልስ የሚሰጠው ከተገመገሙ የመከላከልና የትምህርት ምንጮች ብቻ ነው። ለግል ድጋፍ፣ ምክር ወይም ሕክምና እባክዎ በድጋፍ መረጃ ዝርዝር ውስጥ ያሉ የተረጋገጡ ባለሙያዎችን ያማክሩ።",
         om: "SafeHer madda barnootaafi ittisa mirkanaa'e qofarraa deebisa. Deeggarsa dhuunfaa, gorsa ykn yaalaaf ogeessota Galmee Deeggarsaa keessatti mirkanaa'an qunnamaa.",
+        ti: "SafeHer ካብ ዝተመርመሩ ናይ ምክልኻልን ትምህርትን ምንጭታት ጥራይ ይምልስ። ንውልቃዊ ደገፍ፣ ምኽሪ ወይ ሕክምና ኣብ ደገፍ ርኸቡ ዝርከቡ ዝተረጋገጹ ክኢላታት ተወከሱ።",
       },
       lang
     ),
@@ -1199,6 +1489,7 @@ export function getMockCommunityPrompts(lang: Language): CommunityPrompt[] {
           en: "Campus & Learning Spaces",
           am: "የትምህርት ቦታዎች",
           om: "Iddoowwan Barnootaa",
+          ti: "ቦታታት ትምህርቲ",
         },
         lang
       ),
@@ -1207,6 +1498,7 @@ export function getMockCommunityPrompts(lang: Language): CommunityPrompt[] {
           en: "Creating respectful study spaces",
           am: "አክባሪ የጥናት ቦታዎችን መፍጠር",
           om: "Bakka qu'annaa kabaja qabu uumuu",
+          ti: "ኣኽባሪ ናይ መጽናዕቲ ቦታታት ምፍጣር",
         },
         lang
       ),
@@ -1215,6 +1507,7 @@ export function getMockCommunityPrompts(lang: Language): CommunityPrompt[] {
           en: "What respectful practices help make shared campus or workplace spaces safer for everyone?",
           am: "የጋራ የትምህርት ወይም የሥራ ቦታዎችን ለሁሉም ደህንነቱ የተጠበቀ ለማድረግ ምን አክባሪ ልምዶች ይረዳሉ?",
           om: "Iddoowwan barnootaa ykn hojii hundaaf nageenya qabeessa gochuuf gochaaleen kabajaa maal fa'a?",
+          ti: "ናይ ሓባር ናይ ትምህርቲ ወይ ስራሕ ቦታታት ንኹሉ ውሑስ ንምግባር እንታይ ኣኽባሪ ልምድታት ይሕግዙ?",
         },
         lang
       ),
@@ -1234,9 +1527,10 @@ export function getMockAdminOverview(): AdminOverview {
       activePartnerInquiries: 5,
     },
     languageBreakdown: [
-      { language: "en", label: "English", sharePercent: 46 },
-      { language: "am", label: "አማርኛ", sharePercent: 34 },
-      { language: "om", label: "Afaan Oromo", sharePercent: 20 },
+      { language: "en", label: "English", sharePercent: 40 },
+      { language: "am", label: "አማርኛ", sharePercent: 28 },
+      { language: "om", label: "Afaan Oromo", sharePercent: 18 },
+      { language: "ti", label: "ትግርኛ", sharePercent: 14 },
     ],
     partnerPipeline: [
       { stage: "Universities", count: 2 },

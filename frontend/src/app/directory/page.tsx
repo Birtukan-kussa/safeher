@@ -1,23 +1,27 @@
+"use client";
+
+import { useLanguage } from "@/lib/i18n";
+
 export default function DirectoryPage() {
+  const { t } = useLanguage();
+
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-slate-900">Support Directory</h1>
-        <p className="text-sm text-slate-600">
-          Verified support information only (P1, <code>GET /api/v1/services</code>
-          ). Every entry requires a documented source and{" "}
-          <code>last_verified_at</code> date.
+    <div className="mx-auto max-w-3xl space-y-6">
+      <header className="space-y-1.5">
+        <h1 className="text-2xl font-bold text-[var(--sh-heading)] sm:text-3xl">
+          {t.pages.directoryTitle}
+        </h1>
+        <p className="text-sm leading-relaxed text-[var(--sh-body)] sm:text-base">
+          {t.pages.directorySubtitle}
         </p>
       </header>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
-        <h2 className="text-base font-semibold text-slate-900">
-          Verified listings placeholder
-        </h2>
-        <p className="text-sm text-slate-600">
-          No unverified hotlines or facilities are displayed here. Connect this
-          page to the verified backend directory endpoint once listings are
-          reviewed.
+      <section className="space-y-2 rounded-[28px] border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
+        <span className="inline-block rounded-full bg-[var(--sh-blue-bg)] px-3 py-0.5 text-xs font-semibold text-[var(--sh-blue-text)]">
+          {t.pages.directoryCardTitle}
+        </span>
+        <p className="text-sm leading-relaxed text-[var(--sh-body)] sm:text-base">
+          {t.pages.directoryCardBody}
         </p>
       </section>
     </div>

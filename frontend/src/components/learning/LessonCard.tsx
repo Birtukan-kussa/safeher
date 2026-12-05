@@ -17,32 +17,36 @@ export function LessonCard({
   isCompleted = false,
 }: LessonCardProps) {
   return (
-    <article className="flex flex-col justify-between rounded-2xl border border-stone-200 bg-white p-4 shadow-xs">
-      <div className="space-y-2">
+    <article className="flex flex-col justify-between rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs">
+      <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="rounded-full bg-teal-50 px-2.5 py-0.5 font-medium text-teal-900">
+          <span className="rounded-full bg-[var(--sh-lavender-bg)] px-2.5 py-0.5 font-medium text-[var(--sh-lavender-text)]">
             {lesson.topicLabel}
           </span>
           <div className="flex items-center gap-2">
             {isCompleted ? (
-              <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-900">
+              <span className="rounded-full bg-[var(--sh-sage-bg)] px-2.5 py-0.5 font-semibold text-[var(--sh-sage-text)]">
                 ✓ {completedLabel}
               </span>
             ) : null}
-            <span className="font-medium text-stone-600">
+            <span className="font-medium text-[var(--sh-body)]">
               {lesson.durationMinutes} {minutesUnit}
             </span>
           </div>
         </div>
 
-        <h3 className="text-base font-semibold text-stone-900">{lesson.title}</h3>
-        <p className="text-sm leading-relaxed text-stone-600">{lesson.summary}</p>
+        <h3 className="text-base font-semibold text-[var(--sh-heading)]">
+          {lesson.title}
+        </h3>
+        <p className="text-sm leading-relaxed text-[var(--sh-body)]">
+          {lesson.summary}
+        </p>
       </div>
 
       <div className="mt-4">
         <Link
           href={`/learn/${encodeURIComponent(lesson.slug)}`}
-          className="inline-flex items-center rounded-xl bg-teal-800 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+          className="inline-flex items-center rounded-full bg-[var(--sh-primary)] px-4 py-2 text-sm font-medium text-[var(--sh-button-text)] transition-colors hover:bg-[var(--sh-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
         >
           {ctaLabel}
         </Link>

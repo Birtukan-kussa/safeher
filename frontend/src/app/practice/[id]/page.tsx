@@ -33,11 +33,13 @@ export default function ScenarioDetailPage({
 
   if (!scenario) {
     return (
-      <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-6">
-        <p className="text-sm text-stone-700">{t.practice.scenarioNotFound}</p>
+      <div className="space-y-4 rounded-2xl border border-[var(--sh-border)] bg-[var(--sh-card)] p-6">
+        <p className="text-sm text-[var(--sh-body)]">
+          {t.practice.scenarioNotFound}
+        </p>
         <Link
           href="/practice"
-          className="inline-flex items-center rounded-xl bg-teal-800 px-4 py-2 text-sm font-medium text-white hover:bg-teal-900"
+          className="inline-flex items-center rounded-full bg-[var(--sh-primary)] px-4 py-2 text-sm font-medium text-[var(--sh-button-text)] hover:bg-[var(--sh-primary-hover)]"
         >
           {t.practice.backToPractice}
         </Link>
@@ -46,10 +48,10 @@ export default function ScenarioDetailPage({
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4">
       <Link
         href="/practice"
-        className="inline-flex items-center text-xs font-semibold text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+        className="inline-flex items-center text-xs font-semibold text-[var(--sh-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sh-primary)]"
       >
         ← {t.practice.backToPractice}
       </Link>

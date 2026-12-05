@@ -1,25 +1,27 @@
+"use client";
+
+import { useLanguage } from "@/lib/i18n";
+
 export default function PartnersPage() {
+  const { t } = useLanguage();
+
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-slate-900">
-          Partners &amp; Events
+    <div className="mx-auto max-w-3xl space-y-6">
+      <header className="space-y-1.5">
+        <h1 className="text-2xl font-bold text-[var(--sh-heading)] sm:text-3xl">
+          {t.pages.partnersTitle}
         </h1>
-        <p className="text-sm text-slate-600">
-          Universities, NGOs, schools and employers can partner with SafeHer for
-          community training (P1, <code>GET /api/v1/events</code>,{" "}
-          <code>POST /api/v1/partner-inquiries</code>).
+        <p className="text-sm leading-relaxed text-[var(--sh-body)] sm:text-base">
+          {t.pages.partnersSubtitle}
         </p>
       </header>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
-        <h2 className="text-base font-semibold text-slate-900">
-          Organisation partnership enquiry
-        </h2>
-        <p className="text-sm text-slate-600">
-          Validated client-side via <code>partnerInquirySchema</code> in{" "}
-          <code>src/lib/validation.ts</code>. Connect the form to{" "}
-          <code>POST /api/v1/partner-inquiries</code>.
+      <section className="space-y-2 rounded-[28px] border border-[var(--sh-border)] bg-[var(--sh-card)] p-5 shadow-xs sm:p-6">
+        <span className="inline-block rounded-full bg-[var(--sh-blush-bg)] px-3 py-0.5 text-xs font-semibold text-[var(--sh-blush-text)]">
+          {t.pages.partnersCardTitle}
+        </span>
+        <p className="text-sm leading-relaxed text-[var(--sh-body)] sm:text-base">
+          {t.pages.partnersCardBody}
         </p>
       </section>
     </div>
